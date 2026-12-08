@@ -10,17 +10,15 @@
     "test": "node --test \"edge/*.test.ts\" \"test/*.test.ts\""
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@astrojs/sitemap": "^3.7.4",
-    "@lucide/astro": "^1.52.0",
-    "astro": "^7.3.6",
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.7",
+    "@lucide/astro": "^1.88.0",
+    "astro": "^7.4.14",
     "gray-matter": "^4.0.3",
-    "marked": "^18.1.0",
+    "marked": "^18.4.1",
     "typescript": "^6.0.3"
   },
   "allowScripts": {
-    "esbuild@0.28.2": true,
-    "fsevents@2.3.3": true,
-    "sharp@0.34.5": true
+    "fsevents@2.3.3": true
   }
 }
