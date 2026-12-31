@@ -5,6 +5,8 @@
 ### Added
 
 - A plugin icon, for plugin directory listings.
+- `applied` eval suite, which tests whether a design idea gets used when the
+  request names it, only hints at it, or doesn't mention it at all.
 
 ### Changed
 
@@ -13,6 +15,9 @@
   notes to the end.
 - `design-review` calls a design sound when it finds no structural or boundary
   problem. Before, a single naming note was enough to trigger the full funnel.
+- `information-hiding` now applies while building a feature, not just in a
+  review: when several files each write, read or parse the same format, the
+  agent delivers the feature and says the format has no owner.
 - `red-flags` puts syndromes first when prioritizing, in the same order as
   `design-review`.
 

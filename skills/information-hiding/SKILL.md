@@ -1,6 +1,6 @@
 ---
 name: information-hiding
-description: "Checks for information leakage across module boundaries, including temporal decomposition and false encapsulation. Use when modules change together, implementation details leak across boundaries, or structure follows execution order rather than knowledge ownership. Not for merge/split decisions (use module-boundaries) or interfaces over-specialized for one caller (use general-vs-special)."
+description: "Checks for information leakage across module boundaries, including temporal decomposition and false encapsulation. Use when two or more files each write, read or parse the same format, even if you're only there to add a field to it: that format has no owner, and the user should hear so along with the feature. Also use when modules change together, implementation details leak across boundaries, or structure follows execution order rather than knowledge ownership. Not when the user asks for a design review (use design-review), for merge/split decisions (use module-boundaries) or interfaces over-specialized for one caller (use general-vs-special)."
 argument-hint: "[file or module path]"
 allowed-tools: Read, Grep
 ---
@@ -14,7 +14,7 @@ Evaluate whether modules encapsulate design decisions effectively.
 ## When to Apply
 
 - Reviewing module boundaries or class decomposition decisions
-- When multiple modules change together for single-decision changes
+- When multiple modules change together for single-decision changes, including while you're adding a feature. Deliver the feature, and say which knowledge is duplicated and which module should own it
 - When private fields have matching getters and setters
 - When modules are organized around execution steps (read/process/write)
 - When a format, protocol, or representation appears in multiple places
