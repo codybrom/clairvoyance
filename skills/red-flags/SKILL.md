@@ -7,13 +7,13 @@ allowed-tools: Read, Grep
 
 # Red Flags Diagnostic
 
-When invoked with $ARGUMENTS, scope the scan to the specified file or directory. Read the target code first, then run every flag below against it. Each flag points to a deeper lens from Clairvoyance (https://clairvoyance.fyi). This skill works best when the full collection is installed.
+When invoked with $ARGUMENTS, scope the scan to the specified file or directory. Read the target code first, then run every flag below against it. Each flag points to a deeper lens from Clairvoyance (<https://clairvoyance.fyi>). This skill works best when the full collection is installed.
 
 A red flag is a signal, not a diagnosis. It tells you something is wrong but not why. Each flag below points to a deeper lens that identifies the root cause.
 
 ## When to Apply
 
-- Before merging a PR or completing a design review
+- As the final sweep of a **design-review**
 - When code "feels wrong" but the specific problem is unclear
 - When evaluating unfamiliar code for design quality
 - When asked for a "red flags check" or "design diagnostic"
@@ -245,5 +245,5 @@ _Hard to Pick Name_, _Hard to Describe_, _Non-obvious Code_ and _No Alternatives
 3. **Structure a report**: Group findings by category (Structural, Boundary, Documentation, Naming/Abstraction, Process). Summarize flags triggered, critical issues and recommended actions.
 4. **Follow the arrows**: For each triggered flag, pull in the indicated lens for deeper analysis
 5. **Check for syndromes**: Multiple triggered flags may share a root cause. See `references/flag-interaction-map.md` for named clusters. A syndrome points at an architectural issue. Fixing the root cause resolves all flags in the cluster.
-6. **Prioritize**: Boundary flags compound over time and infect adjacent code, so fix those first. Canary flags are the cheapest to act on. Structural flags require refactoring but affect a bounded area.
+6. **Prioritize**: Syndromes come first, since fixing the shared root cause clears every flag in the cluster. Then boundary flags, which compound over time and infect adjacent code. Then canary flags, the cheapest to act on. Then structural flags, which require refactoring but affect a bounded area. Remaining naming and documentation flags come last.
 7. **Recommend**: Create a report with prioritized, actionable fixes tied to specific principles.
