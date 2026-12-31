@@ -41,7 +41,7 @@ jobs:
     env:
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code

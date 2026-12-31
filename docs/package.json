@@ -11,14 +11,20 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/sitemap": "^3.7.7",
-    "@lucide/astro": "^1.88.0",
-    "astro": "^7.4.14",
+    "@astrojs/sitemap": "^3.7.8",
+    "@lucide/astro": "^1.98.0",
+    "astro": "^7.5.7",
     "gray-matter": "^4.0.3",
-    "marked": "^18.4.1",
+    "marked": "^18.4.5",
     "typescript": "^6.0.3"
   },
   "allowScripts": {
-    "fsevents@2.3.3": true
+    "fsevents": false
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    }
   }
 }

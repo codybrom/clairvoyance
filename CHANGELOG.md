@@ -37,8 +37,7 @@
 - `red-flags` no longer says to apply it before merging a PR, which
   `code-evolution` has owned since 1.3.1.
 - clairvoyance.fyi/install is rebuilt when only the README changes.
-- Patched known vulnerabilities in two site dependencies, `js-yaml` and
-  `semver`.
+- Patched all known vulnerabilities in the site's dependencies.
 
 ## 1.3.1 — 2026-10-07
 
