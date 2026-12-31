@@ -7,7 +7,7 @@ allowed-tools: Read, Grep
 
 # Design Review Orchestrator
 
-When invoked with $ARGUMENTS, scope the entire review to the specified target. Read the target code first, then proceed through the phases below in order. This skill orchestrates other skills from Clairvoyance (https://clairvoyance.fyi). It works best when the full collection is installed.
+When invoked with $ARGUMENTS, scope the entire review to the specified target. Read the target code first, then proceed through the phases below in order. This skill orchestrates other skills from Clairvoyance (<https://clairvoyance.fyi>). It works best when the full collection is installed.
 
 This skill does not replace individual lenses. It sequences them into a diagnostic funnel that moves from broad to narrow, skipping work when early phases find nothing actionable.
 
@@ -51,21 +51,32 @@ Apply these lenses to naming and documentation:
 
 ### Phase 5: Red Flags Sweep
 
-Run the full **red-flags** 17-flag checklist against the target. Any flag triggered in Phases 1-4 will already be marked. This phase catches flags that earlier phases may not have surfaced (especially Process flags 15-17: No Alternatives Considered, Tactical Momentum, Catch-and-Ignore).
+Run the full **red-flags** 17-flag checklist against the target, for coverage rather than as a report format. Any flag triggered in Phases 1-4 will already be marked. This phase catches flags that earlier phases may not have surfaced (especially Process flags 15-17: No Alternatives Considered, Tactical Momentum, Catch-and-Ignore).
 
 ## Early Termination
 
-If Phase 1 finds no measurable complexity AND Phase 5 triggers zero flags, stop. Report the target as clean. Do not force findings where none exist.
+If Phase 1 finds no measurable complexity, skip Phases 2-4 and go straight to the Phase 5 sweep. If the sweep turns up no structural or boundary problem, the design is sound: say so and stop. Naming, comment and edge-case notes don't change that verdict. Do not force findings where none exist.
 
 ## Prioritization
 
 Rank findings in this order:
 
-1. **Syndrome clusters**: Multiple flags pointing to the same root cause (e.g., information leakage + conjoined methods + repetition all stemming from one misplaced boundary). These indicate systemic issues. Fixing the root cause resolves all flags in the cluster.
+1. **Syndrome clusters**: Multiple flags pointing to the same root cause (e.g., information leakage + conjoined methods + repetition all stemming from one misplaced boundary). Fixing the root cause resolves all flags in the cluster.
 2. **Boundary issues**: Information leakage, module boundary problems and abstraction mismatches. These compound over time and infect adjacent code.
 3. **Canary flags**: Hard to Pick Name, Hard to Describe, Non-obvious Code, No Alternatives Considered. These are the cheapest signals. Catch them and the structural flags never materialize.
 4. **Structural issues**: Shallow modules, pass-through methods, classitis. These require refactoring but affect a bounded area.
 5. **Surface issues**: Naming and documentation problems. Important but lowest cost to fix and lowest risk if deferred.
+
+## Report Format
+
+Before writing, ask of the top findings: is there one design decision that, if it had a single owner, would make several of these disappear? If so, that decision is the headline and the findings are its symptoms. If they are genuinely unrelated, don't invent a shared cause.
+
+1. **Verdict**: one or two sentences. State the root cause itself, not a count of problems or the most visible symptom. "Tax rules are split between the cart and the invoice, so neither can change alone" is a root cause. "`invoice.py` imports a cart constant" is a symptom of it.
+2. **Root cause and symptoms**: the decision that leaked or was misplaced, each symptom with its location, and the one change that resolves them together.
+3. **Other findings**: whatever the root cause doesn't explain, in the priority order above, each with what it costs this code, so the order explains itself. Omit if empty.
+4. **Minor notes**: naming, comments and edge cases, one line each. Omit if empty.
+
+For a sound design, give the verdict and say briefly what makes it work. Don't walk through the phases or list the flags that came back clear.
 
 ## Reviewing at Scale
 

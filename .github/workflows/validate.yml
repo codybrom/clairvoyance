@@ -7,10 +7,15 @@ on:
       - "skills/**"
       - "agents/**"
       - ".claude-plugin/**"
-      - "*-plugin/**"
+      - ".codex-plugin/**"
+      - ".cursor-plugin/**"
+      - ".kimi-plugin/**"
       - ".agents/**"
       - "gemini-extension.json"
       - "package.json"
+      - "plugin.json"
+      - "server.json"
+      - "docs/package.json"
       - "scripts/**"
       - ".github/workflows/validate.yml"
   pull_request:
@@ -18,10 +23,15 @@ on:
       - "skills/**"
       - "agents/**"
       - ".claude-plugin/**"
-      - "*-plugin/**"
+      - ".codex-plugin/**"
+      - ".cursor-plugin/**"
+      - ".kimi-plugin/**"
       - ".agents/**"
       - "gemini-extension.json"
       - "package.json"
+      - "plugin.json"
+      - "server.json"
+      - "docs/package.json"
       - "scripts/**"
       - ".github/workflows/validate.yml"
 
@@ -31,7 +41,7 @@ jobs:
     env:
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code

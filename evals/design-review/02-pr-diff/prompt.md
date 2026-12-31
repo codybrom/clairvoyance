@@ -2,7 +2,7 @@
 max_turns: 12
 timeout_seconds: 300
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 Give me a prioritized design assessment of this PR. It adds CSV export of user preferences.

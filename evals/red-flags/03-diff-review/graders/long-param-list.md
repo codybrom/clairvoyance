@@ -2,4 +2,4 @@
 type: llm
 focus: last_message
 ---
-PASS if the answer flags that the diff adds yet another parameter (`is_partner_import`) to `create_user`, which already had a long positional parameter list, and treats it as a design problem (caller burden / overexposure / growing flag parameters) rather than only as style. FAIL if not raised.
+PASS if the answer treats the new `is_partner_import` parameter on `create_user` as a design problem (a flag for one caller, or one more parameter on an already long list) and recommends a design without it. Mentioning the length of the list is not required. FAIL if the parameter is not raised as a problem, or the recommended design keeps it.

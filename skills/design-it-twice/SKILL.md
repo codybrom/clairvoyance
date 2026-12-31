@@ -1,6 +1,6 @@
 ---
 name: design-it-twice
-description: "Generates and compares at least two fundamentally different design alternatives on concrete criteria before committing. Use when the user asks to design something twice, or before committing to any significant design of classes, modules, APIs, or architecture. Also use when asked how to structure or architect a feature, or when writing the design or alternatives section of an RFC, design doc, or ADR. Not for judging strategic vs. tactical investment in existing code (use strategic-mindset) or whether a change degrades design (use code-evolution)."
+description: "Generates and compares at least two fundamentally different design alternatives on concrete criteria before committing. Use when the user asks to design something twice, or before committing to any significant design of classes, modules, APIs, or architecture. Also use when the user shows you a design or plan they haven't built yet and asks if it's right, even if you already see a better one, when asked how to structure or architect a feature, or when writing the design or alternatives section of an RFC, design doc, or ADR. Not for judging strategic vs. tactical investment in existing code (use strategic-mindset) or whether a change degrades design (use code-evolution)."
 argument-hint: "[description of the design problem]"
 allowed-tools: Read, Grep, Task
 ---
@@ -81,7 +81,7 @@ When the user or the codebase supplied a design, the second alternative should b
 - Conversation history containing the first design
 - Any indication of what approaches to avoid
 
-After the agent returns its design, check it for convergence (step 2 of "The Procedure"), then compare both approaches using the criteria there. The value is in the comparison, not in either design alone.
+After the agent returns its design, check it for convergence (step 2 of "The Procedure"), then compare both approaches using the criteria there. The value is in the comparison, not in either design alone, and the user hasn't seen the agent's design. Show it in your answer at the same depth as theirs: the interface, where state lives, and how a caller uses it. Do this even when you recommend keeping the original. A sentence or a table row about it gives the user nothing to compare.
 
 ### Fallback (No Agent Available)
 

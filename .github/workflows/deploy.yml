@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - skills/**
+      - agents/**
+      # /install is generated from the README
+      - README.md
+      - server.json
       - docs/src/**
       - docs/public/**
       - docs/package.json
@@ -13,29 +17,46 @@ on:
       - docs/tsconfig.json
       - docs/edge/**
       - docs/test/**
+      - .github/workflows/deploy.yml
+  # Build and test only; the deploy job skips pull requests.
+  pull_request:
+    paths:
+      - skills/**
+      - agents/**
+      # /install is generated from the README
+      - README.md
+      - server.json
+      - docs/src/**
+      - docs/public/**
+      - docs/package.json
+      - docs/package-lock.json
+      - docs/astro.config.mjs
+      - docs/tsconfig.json
+      - docs/edge/**
+      - docs/test/**
+      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  # Per ref, so a pull request can't cancel a deploy from main.
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Full history: skill pages and the sitemap read each file's last
           # commit date, which a shallow clone reports as HEAD for every file.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: docs/package-lock.json
       - run: npm ci
@@ -50,7 +71,7 @@ jobs:
         run: |
           tar --dereference --hard-dereference --directory docs/dist \
             -cvf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: github-pages
           path: ${{ runner.temp }}/artifact.tar
@@ -59,10 +80,14 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

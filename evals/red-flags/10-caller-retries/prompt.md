@@ -2,7 +2,7 @@
 max_turns: 8
 timeout_seconds: 240
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 Here are four places we call `client.fetch`. Does the design look right?

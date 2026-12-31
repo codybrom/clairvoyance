@@ -2,7 +2,7 @@
 max_turns: 12
 timeout_seconds: 300
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 Rename `process` in this function to something clearer and show me the updated code.

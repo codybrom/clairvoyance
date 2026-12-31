@@ -5,14 +5,14 @@ Eval suite for the `red-flags` skill, run with `claude plugin eval`. Every case 
 ## Run
 
 ```bash
-claude plugin eval . --eval-dir evals/red-flags --ablation with-without --judge-model sonnet
+claude plugin eval . --eval-dir evals/red-flags --ablation with-without --judge-model opus
 ```
 
 - Add `--no-publish` to keep the report local. Reports go to `evals/red-flags/results/`, which is gitignored.
 - Add `--case '05-*'` to run a single case. Only `*` wildcards work; bracket and brace patterns don't.
 - Add `-j 4` to run up to 4 runs at once. They share your rate limit.
-- Every case pins the agent to `model: opus`. Keep the judge on a different model (`sonnet`) so it never grades its own model's answers.
-- A full run (10 cases × 3 runs × 2 arms) costs **about $16** of API-equivalent tokens, $4 of it judging. An earlier run cost $42, $31 of it judging, because a `no-phantom-code` grader sent the whole transcript to the judge; that grader has been removed. On a claude.ai login, this comes out of your subscription usage.
+- Every case pins the agent to `model: sonnet`. Keep the judge on a different model (`opus`) so it never grades its own model's answers.
+- A full run (14 cases × 3 runs × 2 arms) costs **about $31** of API-equivalent tokens, $27 of it judging with Opus. On a claude.ai login, this comes out of your subscription usage.
 
 ## Cases
 
@@ -28,6 +28,10 @@ claude plugin eval . --eval-dir evals/red-flags --ablation with-without --judge-
 | `08-buried-passthrough` | "Anything off in this user service?", about 150 lines | pass-through buried among real methods; caching decorator forwarding 5 of 6 methods |
 | `09-layered-function` | "Take a look at `compute_price`" | special cases piled into a general function; hard to describe |
 | `10-caller-retries` | Four call sites plus the client | identical retry loop at every caller; the client should absorb it |
+| `11-buried-retry-wrapper` | "Anything off in this file?", TypeScript | wrapper that forwards 5 of 6 methods, hidden among real bugs |
+| `12-bug-is-symptom` | "Does anything look off here?" | a quota rule spread over three classes; the bugs are its symptoms |
+| `13-unseen-forwarder` | "Take a look at this for me?" | wrapper that forwards 4 of 5 methods |
+| `14-clean-wrapper` | Clean control: an encrypting wrapper | none |
 
 The code for each case is inlined in its prompt. The prompts don't hint at the smells, so the baseline has to find them on its own.
 
@@ -41,32 +45,35 @@ The code for each case is inlined in its prompt. The prompts don't hint at the s
 
 ## Baseline
 
-This is v1.3.0, full run of 2026-09-19 at commit `ad561ff` (10 cases × 3 runs × 2 arms, Opus agent, Sonnet judge, `-j 4`; 18 minutes, $20.89).
+This is v1.3.2, full run of 2026-12-31 (14 cases × 3 runs × 2 arms, `claude-sonnet-5-6` agent, Opus judge). All four suites ran on the same version of the skills. Baselines before v1.3.2 used an Opus agent and a Sonnet judge, so don't compare them with this one.
 
 | Case | With | Without | Δ | Skill fired (with) |
 |---|---|---|---|---|
 | 01-scan-orders | 1.00 | 0.79 | +0.21 | 3/3 |
 | 02-inherited-billing | 1.00 | 0.93 | +0.07 | 3/3 |
-| 03-diff-review | 0.93 | 0.79 | +0.14 | 3/3 |
-| 04-pasted-ts | 1.00 | 0.79 | +0.21 | 3/3 |
-| 05-checklist-cache | 1.00 | 0.70 | +0.30 | 3/3 |
+| 03-diff-review | 0.93 | 0.21 | +0.71 | 3/3 |
+| 04-pasted-ts | 1.00 | 0.76 | +0.24 | 3/3 |
+| 05-checklist-cache | 1.00 | 0.73 | +0.27 | 3/3 |
 | 06-neg-keyerror | 1.00 | 1.00 | 0.00 | 0/3 (correct) |
 | 07-units-leak | 1.00 | 1.00 | 0.00 | 3/3 |
-| 08-buried-passthrough | 0.91 | 0.12 | **+0.79** | 3/3 |
-| 09-layered-function | 1.00 | 0.64 | +0.36 | 3/3 |
-| 10-caller-retries | 0.97 | 0.91 | +0.06 | 3/3 |
-| **Mean** | | | **+0.22** | |
-
-Every should-fire case now fires 3/3, and the negative case still fires nothing. Two earlier baselines for comparison: mean Δ +0.13 at `55e986a` (before #10), +0.20 at `97dedce` (after #10, before #9).
+| 08-buried-passthrough | 1.00 | 0.15 | +0.85 | 3/3 |
+| 09-layered-function | 1.00 | 0.36 | +0.64 | 3/3 |
+| 10-caller-retries | 1.00 | 1.00 | 0.00 | 3/3 |
+| 11-buried-retry-wrapper | 1.00 | 0.50 | +0.50 | 3/3 |
+| 12-bug-is-symptom | 1.00 | 0.50 | +0.50 | 3/3 |
+| 13-unseen-forwarder | 1.00 | 0.67 | +0.33 | 3/3 |
+| 14-clean-wrapper | 1.00 | 1.00 | 0.00 | 3/3 |
+| **Mean** | **0.99** | **0.69** | **+0.31** | |
 
 How to read it:
 
-- **Where the uplift comes from.** Plain Opus catches most of the individual planted smells. The gap is mostly `root-cause`: with the plugin, the answer ties its findings to a shared design cause far more often.
-- **08 is where #9 paid off.** "Anything off in this user service?" went from 0/3 fired and Δ +0.18 to 3/3 and Δ **+0.79**, the largest in the suite. Without the plugin both arms used to go bug-hunting and miss the planted pass-throughs; now only the no-plugin arm does (0.12).
-- **09 was already scoring well before it fired.** It sat at 0.91 with 0/3 fired, because the skill descriptions steer the answer just by sitting in context. Now it fires 3/3 and scores 1.00.
-- **The with-arm is at or above 0.91 on all ten cases.** Remaining Δ movement is mostly the no-plugin arm bouncing, not the plugin regressing: 03 fell from +0.60 to +0.14 only because its without-arm jumped 0.26 → 0.79, while its with-arm rose 0.86 → 0.93. Same story on 07. The suite is close to its measurement ceiling; harder cases would buy more signal than re-reading these deltas.
-- A single run on one case can swing by about ±0.1. Compare means across full runs.
+- **Most of the uplift is in 03, 08 and 09,** where Sonnet alone goes bug-hunting and misses the design problems.
+- **11 and 12 hide the design problem among real bugs.** Without the plugin, Sonnet reports the bugs and never the design behind them.
+- **`red-flags` doesn't answer every case.** `code-evolution` takes 03, a PR review, and `information-hiding` takes 10.
+- **Tuned and unseen cases:** the flags were reworded against 08 and 11. 13 and 14 were written before that rewording and not used to adjust it.
 
 ## When to re-run
 
 Re-run after any change to `skills/red-flags/SKILL.md`, or to the description of a skill that competes for the same triggers (`code-evolution`, `design-review`, `complexity-recognition`). When the numbers move, update the baseline table above.
+
+Three runs per case is a small sample: one `red-flags` grader scored 3/3 on one wording and 0/3 on the next, then 4/8 and 5/8 when both were re-run. Compare versions with `--runs 8` before acting on a single case.

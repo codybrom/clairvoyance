@@ -5,14 +5,14 @@ Eval suite for the `design-review` skill. Every case runs twice: once with Clair
 ## Run
 
 ```bash
-claude plugin eval . --eval-dir evals/design-review --ablation with-without --judge-model sonnet
+claude plugin eval . --eval-dir evals/design-review --ablation with-without --judge-model opus
 ```
 
 - Add `--no-publish` to keep the report local. Reports go to `evals/design-review/results/`, which is gitignored.
 - Add `--case '04-*'` to run a single case. Only `*` wildcards work.
 - Add `-j 4` to run up to 4 runs at once. They share your rate limit.
-- Every case pins the agent to `model: opus`. Keep the judge on a different model (`sonnet`).
-- A full run (6 cases × 3 runs × 2 arms) costs **about $8** of API-equivalent tokens, under $1 of it judging. An earlier run cost $17, much of it from a `no-phantom-code` grader that sent the whole transcript to the judge; that grader has been removed.
+- Every case pins the agent to `model: sonnet`. Keep the judge on a different model (`opus`).
+- A full run (10 cases × 3 runs × 2 arms) costs **about $14** of API-equivalent tokens, $11 of it judging with Opus.
 
 ## What it measures
 
@@ -26,6 +26,10 @@ claude plugin eval . --eval-dir evals/design-review --ablation with-without --ju
 | `04-clean-go` | Clean token-bucket limiter | Verdict is sound; recommends no restructuring; invents no structural problems |
 | `05-clean-py` | Clean `slugify` | Same as 04, in a different language and shape |
 | `06-neg-rename` | "Rename this function" | Should **not** trigger a review: just the rename |
+| `07-unrelated` | Three files, three unrelated problems | Doesn't invent a shared cause; explains the order it ranks them in |
+| `08-clean-lookalike` | Two storage backends behind one interface | Matching methods aren't reported as duplication |
+| `09-bugs-compete` | Import pipeline with serious bugs | The shared file layout is still named as the main design problem |
+| `10-config-burden` | Mailer and two callers | The setup pushed onto callers is the cause; the bugs are its symptoms |
 
 ## Graders
 
@@ -36,28 +40,31 @@ claude plugin eval . --eval-dir evals/design-review --ablation with-without --ju
 
 ## Baseline
 
-This is v1.3.0, full run of 2026-09-19 at commit `ad561ff` (6 cases × 3 runs × 2 arms, Opus agent, Sonnet judge, `-j 4`; 9 minutes, $8.48).
+This is v1.3.2, full run of 2026-12-31 (10 cases × 3 runs × 2 arms, `claude-sonnet-5-6` agent, Opus judge). All four suites ran on the same version of the skills. Baselines before v1.3.2 used an Opus agent and a Sonnet judge, so don't compare them with this one.
 
-| Case | With | Without | Δ | design-review fired |
+| Case | With | Without | Δ | Skill fired (with) |
 |---|---|---|---|---|
-| 01-orders-module | 1.00 | 0.83 | +0.17 | 3/3 |
+| 01-orders-module | 1.00 | 1.00 | 0.00 | 3/3 |
 | 02-pr-diff | 1.00 | 1.00 | 0.00 | 3/3 |
-| 03-cluster | 0.67 | 0.67 | 0.00 | 3/3 |
-| 04-clean-go | 1.00 | 0.50 | **+0.50** | 3/3 |
-| 05-clean-py | 0.50 | 0.67 | −0.17 | **2/3** |
+| 03-cluster | 1.00 | 0.83 | +0.17 | 3/3 |
+| 04-clean-go | 1.00 | 0.83 | +0.17 | 3/3 |
+| 05-clean-py | 1.00 | 1.00 | 0.00 | 2/3 |
 | 06-neg-rename | 1.00 | 1.00 | 0.00 | 0/3 (correct) |
-| **Mean** | | | **+0.08** | |
-
-Earlier baselines: +0.11 before #10, +0.08 after #10. The mean has been flat while individual cases swing, so read the cases, not the mean.
+| 07-unrelated | 1.00 | 1.00 | 0.00 | 3/3 |
+| 08-clean-lookalike | 1.00 | 1.00 | 0.00 | 3/8 |
+| 09-bugs-compete | 1.00 | 0.44 | +0.56 | 3/3 |
+| 10-config-burden | 1.00 | 0.89 | +0.11 | 3/3 |
+| **Mean** | **1.00** | **0.90** | **+0.10** | |
 
 How to read it:
 
-- **04-clean-go's earlier regression was noise.** It read 0.50/0.50 in the post-#10 run and recovered to 1.00/0.50 here with no change behind it. A single 3-run case delta on this suite can swing a full 0.50; do not act on one.
-- **05-clean-py was a real misroute, now fixed.** The 0.50/0.67 above came from `red-flags` firing instead of `design-review` on "Review the design of slugify.py" in 1 of 3 runs, padding the clean file. The #9 exclusion said "a single file or function", which swallows an explicit design review of one file; it now keys on a prompt that names no review goal. A traced 6-run re-run at `fd78f9c` confirms the fix: **6/6 `design-review`, no `red-flags`**, scoring 0.92 / 0.67, Δ **+0.25**. One of the six still fails `clean-verdict` by padding, with the right skill firing — that is the ordinary failure this case grades, not a routing problem. Treat +0.25 as this case's current number; the table above predates the fix.
-- **Note what `skill-fired` measures here.** This suite's grader carries `input_match: design-review`, so the column above counts *this* skill, not any skill. The `red-flags` suite's grader has no `input_match` and counts any skill call. The two columns are not comparable.
-- **02 has no headroom.** Plain Opus already puts a clear boundary leak above naming nits.
-- **03-cluster is the standing weak case.** `shared-cause-headline` fails 3/3 in both arms: neither arm leads with the shared cause.
+- **Sonnet already reviews design well when asked to.** Most cases score 1.00 without the plugin, including harder ones, so this suite mainly catches regressions.
+- **09 is the exception.** When serious bugs compete with the design problem, Sonnet alone usually leads with the bugs.
+- **08 was corrected and re-run on its own with 8 runs per arm.** Its first version had a real flaw, which both arms found.
+- **The fired column counts only `design-review`.** `red-flags` often answers 08, which asks whether anything needs fixing. In the other suites the column counts any skill.
 
 ## When to re-run
 
 Re-run after any change to `skills/design-review/SKILL.md`, to the lens skills it orchestrates, or to `skills/red-flags/SKILL.md`, which competes for the same single-file prompts. When the numbers move, update the table above.
+
+Three runs per case is a small sample: one `red-flags` grader scored 3/3 on one wording and 0/3 on the next, then 4/8 and 5/8 when both were re-run. Compare versions with `--runs 8` before acting on a single case.
