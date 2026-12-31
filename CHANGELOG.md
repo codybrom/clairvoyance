@@ -5,8 +5,9 @@
 ### Added
 
 - A plugin icon, for plugin directory listings.
-- `applied` eval suite, which tests whether a design idea gets used when the
-  request names it, only hints at it, or doesn't mention it at all.
+- `applied` eval suite: 59 cases that test whether a design idea gets used when
+  the request names it, only hints at it, or doesn't mention it at all. Every
+  skill now has at least one eval case.
 
 ### Changed
 
@@ -16,10 +17,20 @@
 - `design-review` calls a design sound when it finds no structural or boundary
   problem. Before, a single naming note was enough to trigger the full funnel.
 - `information-hiding` now applies while building a feature, not just in a
-  review: when several files each write, read or parse the same format, the
-  agent delivers the feature and says the format has no owner.
-- `red-flags` puts syndromes first when prioritizing, in the same order as
-  `design-review`.
+  review: when several files each handle the same format or work out the same
+  business rule, the agent delivers the feature and says it has no owner.
+- `code-evolution` speaks up when a change adds one more copy of a repeated
+  branch or hardcoded exception. Its reviews open with whether the change is
+  designed in or bolted on, cite each special case the change adds, and list
+  open questions last.
+- `red-flags` reports open with the cause its findings share, and keep bugs in
+  a separate section. It now catches wrappers that forward most of their
+  methods.
+- `red-flags` and `strategic-mindset` flag one-off exceptions for named
+  customers, and recommend storing them with the customer.
+- `design-it-twice` applies when you show it a design you haven't built yet and
+  ask if it's right. It shows the second design in as much depth as yours.
+- Evals run on Sonnet with an Opus judge.
 
 ### Fixed
 
