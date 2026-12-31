@@ -1,6 +1,6 @@
 ---
 name: code-evolution
-description: "Evaluates whether changes to existing code maintain or degrade design quality. Use when the user asks to review a diff or PR (for example before merging it), or asks about recently modified files, to judge whether each change looks designed-in or bolted-on. Not for scanning design smells (use red-flags) or assessing overall design investment (use strategic-mindset)."
+description: "Evaluates whether changes to existing code maintain or degrade design quality. Use when the user asks to review a diff or PR (for example before merging it), or asks about recently modified files, to judge whether each change looks designed-in or bolted-on. Also use when a change you're making adds one more branch, flag or hardcoded exception beside others that repeat the same steps: make the change, and tell the user the copies are piling up. Not for scanning design smells (use red-flags) or assessing overall design investment (use strategic-mindset)."
 argument-hint: "[file, module, or PR]"
 allowed-tools: Read, Grep
 ---
@@ -96,6 +96,6 @@ Five maintenance rules:
 3. **Run repetition audit**: Did the change introduce or perpetuate duplication?
 4. **Verify comment maintenance**: Are all affected comments updated?
 5. **Assess debt trajectory**: Is the modification reducing or increasing technical debt?
-6. **Recommend**: Specific improvements to make the change feel designed-in
+6. **Recommend**: Open with the verdict, designed in or bolted on and why, citing each flag, parameter and special case the change adds, then the smallest restructuring that would make the change look native. Only a certain, serious bug goes above it. Open questions, edge cases and test ideas go last. If the change fits the existing design, say so and stop
 
 Red flag signals for code evolution are cataloged in **red-flags** (Repetition, Tactical Momentum).

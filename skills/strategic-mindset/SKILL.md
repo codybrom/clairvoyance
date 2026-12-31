@@ -69,6 +69,7 @@ Signs in code:
 - Copy-paste with minor modifications instead of generalization
 - "It works" treated as sufficient
 - Undocumented dependencies
+- One-off exceptions for named customers or accounts. The strategic fix stores the exception with the customer. A lookup table in the code still needs a code change for each new one
 
 ### Zero Tolerance
 

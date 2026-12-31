@@ -61,7 +61,7 @@ If Phase 1 finds no measurable complexity, skip Phases 2-4 and go straight to th
 
 Rank findings in this order:
 
-1. **Syndrome clusters**: Multiple flags pointing to the same root cause (e.g., information leakage + conjoined methods + repetition all stemming from one misplaced boundary). These indicate systemic issues. Fixing the root cause resolves all flags in the cluster.
+1. **Syndrome clusters**: Multiple flags pointing to the same root cause (e.g., information leakage + conjoined methods + repetition all stemming from one misplaced boundary). Fixing the root cause resolves all flags in the cluster.
 2. **Boundary issues**: Information leakage, module boundary problems and abstraction mismatches. These compound over time and infect adjacent code.
 3. **Canary flags**: Hard to Pick Name, Hard to Describe, Non-obvious Code, No Alternatives Considered. These are the cheapest signals. Catch them and the structural flags never materialize.
 4. **Structural issues**: Shallow modules, pass-through methods, classitis. These require refactoring but affect a bounded area.
@@ -73,10 +73,10 @@ Before writing, ask of the top findings: is there one design decision that, if i
 
 1. **Verdict**: one or two sentences. State the root cause itself, not a count of problems or the most visible symptom. "Tax rules are split between the cart and the invoice, so neither can change alone" is a root cause. "`invoice.py` imports a cart constant" is a symptom of it.
 2. **Root cause and symptoms**: the decision that leaked or was misplaced, each symptom with its location, and the one change that resolves them together.
-3. **Other findings**: whatever the root cause doesn't explain, in the priority order above. Omit if empty.
+3. **Other findings**: whatever the root cause doesn't explain, in the priority order above, each with what it costs this code, so the order explains itself. Omit if empty.
 4. **Minor notes**: naming, comments and edge cases, one line each. Omit if empty.
 
-For a sound design, give the verdict, say briefly what makes it work, and add minor notes only if they're worth acting on. Don't walk through the phases or list the flags that came back clear.
+For a sound design, give the verdict and say briefly what makes it work. Don't walk through the phases or list the flags that came back clear.
 
 ## Reviewing at Scale
 

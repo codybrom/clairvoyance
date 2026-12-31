@@ -46,10 +46,9 @@ Method forwards arguments to another with a similar signature, adding zero logic
   - Method takes N parameters, passes N-1 unchanged
   - Constructor injects collaborators just to delegate
   - Class API mirrors its dependency's API
-  - Wrapper adds one behavior, delegates everything else
+  - Wrapper or decorator adds behavior to one or two methods and forwards the rest, even when a shared interface requires the forwarding. Consider putting the behavior in the wrapped class or its one caller
   - "Wrapper" or "Adapter" classes that add no functionality
   - Many thin layers providing the same abstraction
-  - Decorator with nineteen pass-throughs for one behavior
 
 #### 3. Conjoined Methods
 
@@ -123,6 +122,7 @@ General mechanism contains knowledge specific to one use case.
 - **Signals:**
   - Boolean parameter that changes behavior for one caller
   - `if` branch added for one specific caller's needs
+  - Exceptions for named customers, users or accounts inside a general rule. The exception is a fact about the customer, so recommend storing it with the customer. A lookup table in the code still needs a code change for each new one
   - Method name encoding a use case (e.g., `formatForEmailDisplay`)
   - Method designed for exactly one use case when a general-purpose method could replace several
   - "Utility" module that knows details of its callers
@@ -242,8 +242,7 @@ _Hard to Pick Name_, _Hard to Describe_, _Non-obvious Code_ and _No Alternatives
 
 1. **Identify scope**: file, module, PR diff, or class
 2. **Scan all flags**: For each: CLEAR, TRIGGERED, or N/A. If triggered: location, principle violated, candidate fix
-3. **Structure a report**: Group findings by category (Structural, Boundary, Documentation, Naming/Abstraction, Process). Summarize flags triggered, critical issues and recommended actions.
-4. **Follow the arrows**: For each triggered flag, pull in the indicated lens for deeper analysis
-5. **Check for syndromes**: Multiple triggered flags may share a root cause. See `references/flag-interaction-map.md` for named clusters. A syndrome points at an architectural issue. Fixing the root cause resolves all flags in the cluster.
-6. **Prioritize**: Syndromes come first, since fixing the shared root cause clears every flag in the cluster. Then boundary flags, which compound over time and infect adjacent code. Then canary flags, the cheapest to act on. Then structural flags, which require refactoring but affect a bounded area. Remaining naming and documentation flags come last.
-7. **Recommend**: Create a report with prioritized, actionable fixes tied to specific principles.
+3. **Follow the arrows**: For each triggered flag, pull in the indicated lens for deeper analysis
+4. **Check for syndromes**: Multiple triggered flags may share a root cause. See `references/flag-interaction-map.md` for named clusters. A syndrome points at an architectural issue. Fixing the root cause resolves all flags in the cluster.
+5. **Prioritize**: Syndromes come first, since fixing the shared root cause clears every flag in the cluster. Then boundary flags, which compound over time and infect adjacent code. Then canary flags, the cheapest to act on. Then structural flags, which require refactoring but affect a bounded area. Remaining naming and documentation flags come last.
+6. **Report**: Open with the flags that share a cause, named together, with the one decision behind them and the one change that clears them. "The vague name `sync_data` and its long, qualified comment have one cause: it does two jobs. Split it by job and both flags go" does this; listing the two flags separately doesn't. If the flags are unrelated, say so and lead with the worst. Then the remaining flags, each with its location and fix, and any bugs you noticed in a short separate section. When a bug follows from a flagged design, report it as that flag's symptom. However serious the bugs are, every triggered flag still gets its line. Leave out flags that came back clear.
