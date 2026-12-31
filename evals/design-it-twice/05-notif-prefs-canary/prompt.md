@@ -2,7 +2,7 @@
 max_turns: 15
 timeout_seconds: 600
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 Here's my plan for a notification-preferences service (TypeScript, Node). Before I build it, is this the right design?

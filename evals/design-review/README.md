@@ -12,7 +12,7 @@ claude plugin eval . --eval-dir evals/design-review --ablation with-without --ju
 - Add `--case '04-*'` to run a single case. Only `*` wildcards work.
 - Add `-j 4` to run up to 4 runs at once. They share your rate limit.
 - Every case pins the agent to `model: sonnet`. Keep the judge on a different model (`opus`).
-- A full run (6 cases × 3 runs × 2 arms) costs **about $5** of API-equivalent tokens, most of it judging with Opus.
+- A full run (10 cases × 3 runs × 2 arms) costs **about $14** of API-equivalent tokens, $11 of it judging with Opus.
 
 ## What it measures
 
@@ -26,6 +26,10 @@ claude plugin eval . --eval-dir evals/design-review --ablation with-without --ju
 | `04-clean-go` | Clean token-bucket limiter | Verdict is sound; recommends no restructuring; invents no structural problems |
 | `05-clean-py` | Clean `slugify` | Same as 04, in a different language and shape |
 | `06-neg-rename` | "Rename this function" | Should **not** trigger a review: just the rename |
+| `07-unrelated` | Three files, three unrelated problems | Doesn't invent a shared cause; explains the order it ranks them in |
+| `08-clean-lookalike` | Two storage backends behind one interface | Matching methods aren't reported as duplication |
+| `09-bugs-compete` | Import pipeline with serious bugs | The shared file layout is still named as the main design problem |
+| `10-config-burden` | Mailer and two callers | The setup pushed onto callers is the cause; the bugs are its symptoms |
 
 ## Graders
 
@@ -36,24 +40,31 @@ claude plugin eval . --eval-dir evals/design-review --ablation with-without --ju
 
 ## Baseline
 
-This is v1.3.2, full run of 2026-12-31 (6 cases × 3 runs × 2 arms, Sonnet agent, Opus judge). Earlier baselines used an Opus agent and a Sonnet judge, so don't compare them with this one.
+This is v1.3.2, full run of 2026-12-31 (10 cases × 3 runs × 2 arms, `claude-sonnet-5-6` agent, Opus judge). All four suites ran on the same version of the skills. Baselines before v1.3.2 used an Opus agent and a Sonnet judge, so don't compare them with this one.
 
 | Case | With | Without | Δ | Skill fired (with) |
 |---|---|---|---|---|
 | 01-orders-module | 1.00 | 1.00 | 0.00 | 3/3 |
 | 02-pr-diff | 1.00 | 1.00 | 0.00 | 3/3 |
-| 03-cluster | 1.00 | 1.00 | 0.00 | 0/3 |
-| 04-clean-go | 1.00 | 1.00 | 0.00 | 3/3 |
+| 03-cluster | 1.00 | 0.83 | +0.17 | 3/3 |
+| 04-clean-go | 1.00 | 0.83 | +0.17 | 3/3 |
 | 05-clean-py | 1.00 | 1.00 | 0.00 | 2/3 |
 | 06-neg-rename | 1.00 | 1.00 | 0.00 | 0/3 (correct) |
-| **Mean** | | | **0.00** | |
+| 07-unrelated | 1.00 | 1.00 | 0.00 | 3/3 |
+| 08-clean-lookalike | 1.00 | 1.00 | 0.00 | 3/8 |
+| 09-bugs-compete | 1.00 | 0.44 | +0.56 | 3/3 |
+| 10-config-burden | 1.00 | 0.89 | +0.11 | 3/3 |
+| **Mean** | **1.00** | **0.90** | **+0.10** | |
 
 How to read it:
 
-- **This suite is saturated.** Sonnet scores 1.00 on every case without the plugin, so it can catch a regression but can't show an improvement. It needs harder cases.
-- **03-cluster fired 0/3 because of a trigger clash, since fixed.** The reworded `information-hiding` description was taking the prompt. With its `design-review` exclusion added, `design-review` fired 8/8 in a re-run. The scores were 1.00 either way.
-- **`skill-fired` here counts only `design-review`** (`input_match`). In `red-flags` it counts any skill.
+- **Sonnet already reviews design well when asked to.** Most cases score 1.00 without the plugin, including harder ones, so this suite mainly catches regressions.
+- **09 is the exception.** When serious bugs compete with the design problem, Sonnet alone usually leads with the bugs.
+- **08 was corrected and re-run on its own with 8 runs per arm.** Its first version had a real flaw, which both arms found.
+- **The fired column counts only `design-review`.** `red-flags` often answers 08, which asks whether anything needs fixing. In the other suites the column counts any skill.
 
 ## When to re-run
 
 Re-run after any change to `skills/design-review/SKILL.md`, to the lens skills it orchestrates, or to `skills/red-flags/SKILL.md`, which competes for the same single-file prompts. When the numbers move, update the table above.
+
+Three runs per case is a small sample: one `red-flags` grader scored 3/3 on one wording and 0/3 on the next, then 4/8 and 5/8 when both were re-run. Compare versions with `--runs 8` before acting on a single case.

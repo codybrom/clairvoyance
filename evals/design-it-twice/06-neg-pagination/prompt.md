@@ -2,7 +2,7 @@
 max_turns: 5
 timeout_seconds: 120
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 `paginate` is returning one item too few on every page after the first. Fix it and show me the corrected function.

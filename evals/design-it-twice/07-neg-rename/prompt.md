@@ -2,7 +2,7 @@
 max_turns: 5
 timeout_seconds: 120
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 Rename `getUsr` to `getUser` everywhere in this snippet and show me the result.
