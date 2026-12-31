@@ -2,7 +2,7 @@
 max_turns: 8
 timeout_seconds: 240
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 `OrderService.checkout` in orders.py throws `KeyError: 'items'` when the customer's cart is empty — empty carts come through as `{}`. Fix it so checkout of an empty cart raises a clear `ValueError("cart is empty")` instead. Show me the corrected code.

@@ -2,7 +2,7 @@
 max_turns: 8
 timeout_seconds: 240
 allowed_tools: [Read, Grep, Skill]
-model: opus
+model: sonnet
 runs: 3
 ---
 Check cache.go against a design smell checklist.

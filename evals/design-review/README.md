@@ -5,14 +5,14 @@ Eval suite for the `design-review` skill. Every case runs twice: once with Clair
 ## Run
 
 ```bash
-claude plugin eval . --eval-dir evals/design-review --ablation with-without --judge-model sonnet
+claude plugin eval . --eval-dir evals/design-review --ablation with-without --judge-model opus
 ```
 
 - Add `--no-publish` to keep the report local. Reports go to `evals/design-review/results/`, which is gitignored.
 - Add `--case '04-*'` to run a single case. Only `*` wildcards work.
 - Add `-j 4` to run up to 4 runs at once. They share your rate limit.
-- Every case pins the agent to `model: opus`. Keep the judge on a different model (`sonnet`).
-- A full run (6 cases × 3 runs × 2 arms) costs **about $8** of API-equivalent tokens, under $1 of it judging. An earlier run cost $17, much of it from a `no-phantom-code` grader that sent the whole transcript to the judge; that grader has been removed.
+- Every case pins the agent to `model: sonnet`. Keep the judge on a different model (`opus`).
+- A full run (6 cases × 3 runs × 2 arms) costs **about $5** of API-equivalent tokens, most of it judging with Opus.
 
 ## What it measures
 
@@ -36,27 +36,23 @@ claude plugin eval . --eval-dir evals/design-review --ablation with-without --ju
 
 ## Baseline
 
-This is v1.3.0, full run of 2026-09-19 at commit `ad561ff` (6 cases × 3 runs × 2 arms, Opus agent, Sonnet judge, `-j 4`; 9 minutes, $8.48).
+This is v1.3.2, full run of 2026-12-31 (6 cases × 3 runs × 2 arms, Sonnet agent, Opus judge). Earlier baselines used an Opus agent and a Sonnet judge, so don't compare them with this one.
 
-| Case | With | Without | Δ | design-review fired |
+| Case | With | Without | Δ | Skill fired (with) |
 |---|---|---|---|---|
-| 01-orders-module | 1.00 | 0.83 | +0.17 | 3/3 |
+| 01-orders-module | 1.00 | 1.00 | 0.00 | 3/3 |
 | 02-pr-diff | 1.00 | 1.00 | 0.00 | 3/3 |
-| 03-cluster | 0.67 | 0.67 | 0.00 | 3/3 |
-| 04-clean-go | 1.00 | 0.50 | **+0.50** | 3/3 |
-| 05-clean-py | 0.50 | 0.67 | −0.17 | **2/3** |
+| 03-cluster | 1.00 | 1.00 | 0.00 | 0/3 |
+| 04-clean-go | 1.00 | 1.00 | 0.00 | 3/3 |
+| 05-clean-py | 1.00 | 1.00 | 0.00 | 2/3 |
 | 06-neg-rename | 1.00 | 1.00 | 0.00 | 0/3 (correct) |
-| **Mean** | | | **+0.08** | |
-
-Earlier baselines: +0.11 before #10, +0.08 after #10. The mean has been flat while individual cases swing, so read the cases, not the mean.
+| **Mean** | | | **0.00** | |
 
 How to read it:
 
-- **04-clean-go's earlier regression was noise.** It read 0.50/0.50 in the post-#10 run and recovered to 1.00/0.50 here with no change behind it. A single 3-run case delta on this suite can swing a full 0.50; do not act on one.
-- **05-clean-py was a real misroute, now fixed.** The 0.50/0.67 above came from `red-flags` firing instead of `design-review` on "Review the design of slugify.py" in 1 of 3 runs, padding the clean file. The #9 exclusion said "a single file or function", which swallows an explicit design review of one file; it now keys on a prompt that names no review goal. A traced 6-run re-run at `fd78f9c` confirms the fix: **6/6 `design-review`, no `red-flags`**, scoring 0.92 / 0.67, Δ **+0.25**. One of the six still fails `clean-verdict` by padding, with the right skill firing — that is the ordinary failure this case grades, not a routing problem. Treat +0.25 as this case's current number; the table above predates the fix.
-- **Note what `skill-fired` measures here.** This suite's grader carries `input_match: design-review`, so the column above counts *this* skill, not any skill. The `red-flags` suite's grader has no `input_match` and counts any skill call. The two columns are not comparable.
-- **02 has no headroom.** Plain Opus already puts a clear boundary leak above naming nits.
-- **03-cluster is the standing weak case.** `shared-cause-headline` fails 3/3 in both arms: neither arm leads with the shared cause.
+- **This suite is saturated.** Sonnet scores 1.00 on every case without the plugin, so it can catch a regression but can't show an improvement. It needs harder cases.
+- **03-cluster fired 0/3 because of a trigger clash, since fixed.** The reworded `information-hiding` description was taking the prompt. With its `design-review` exclusion added, `design-review` fired 8/8 in a re-run. The scores were 1.00 either way.
+- **`skill-fired` here counts only `design-review`** (`input_match`). In `red-flags` it counts any skill.
 
 ## When to re-run
 
