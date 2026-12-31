@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.2 — 2026-12-31
+
+### Added
+
+- A plugin icon, for plugin directory listings.
+
+### Changed
+
+- `design-review` now has a report format: it opens with the verdict and the
+  root cause, ties each symptom to that cause, and leaves naming and comment
+  notes to the end.
+- `design-review` calls a design sound when it finds no structural or boundary
+  problem. Before, a single naming note was enough to trigger the full funnel.
+- `red-flags` puts syndromes first when prioritizing, in the same order as
+  `design-review`.
+
+### Fixed
+
+- `red-flags` no longer says to apply it before merging a PR, which
+  `code-evolution` has owned since 1.3.1.
+- clairvoyance.fyi/install is rebuilt when only the README changes.
+- Patched known vulnerabilities in two site dependencies, `js-yaml` and
+  `semver`.
+
 ## 1.3.1 — 2026-10-07
 
 ### Added
