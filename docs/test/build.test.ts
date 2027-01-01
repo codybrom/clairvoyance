@@ -1,6 +1,6 @@
 // Checks the built site in dist/ (run `npm run build` first): the machine-
 // readable signals agents look for, and the Markdown twins that the edge
-// Worker (edge/worker.js) serves for content negotiation.
+// Worker (edge/worker.ts) serves for content negotiation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -1321,4 +1321,34 @@ test("the Worker answers unknown paths with a Markdown 404", async () => {
   assert.equal(res.status, 404);
   assert.equal(res.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.ok((await res.text()).includes(`${SITE}/llms.txt`));
+});
+
+test("the Worker passes on a fresh or failed Markdown twin instead of sending HTML", async () => {
+  for (const status of [304, 503]) {
+    const req = new Request(`${SITE}/about`, { headers: { Accept: "text/markdown" } });
+    const res = await negotiate(req, async ({ url }) =>
+      url.endsWith(".md") ? new Response(null, { status }) : new Response("<html>"),
+    );
+    assert.equal(res.status, status);
+  }
+});
+
+test("the MCP server answers in JSON-RPC even when the site behind it is down", async () => {
+  const post = (body: object, origin: typeof pagesOrigin) =>
+    handle(new Request(MCP_URL, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 7, ...body }) }), origin);
+  const { error: logged } = console;
+  console.error = () => {};
+  const down = await (await post({ method: "tools/list" }, async () => new Response("", { status: 503 }))).json();
+  console.error = logged;
+  assert.equal(down.id, 7);
+  assert.equal(down.error.code, -32603);
+  const noParams = await (await post({ method: "initialize", params: null }, pagesOrigin)).json();
+  assert.ok(noParams.result.serverInfo);
+});
+
+test("WebMCP checks arguments before they reach a URL", async () => {
+  const tool = (await loadWebMcp()).find((t) => t.name === "fetch-reference")!;
+  const result = await tool.execute({ skill: "red-flags" });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /Missing required argument: file/);
 });

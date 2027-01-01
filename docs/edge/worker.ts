@@ -4,7 +4,8 @@
 // content negotiation (RFC 9110 §12.5.1) happens here. The Astro build emits a
 // Markdown twin next to each page (`/` → `/index.md`, `/skills/x/` →
 // `/skills/x.md`). A request for a page that prefers `text/markdown` gets that
-// twin; everything else is proxied to the origin unchanged. Page responses
+// twin; everything else is proxied to the origin, apart from the trailing-slash
+// redirects and the few paths and media types fixed up below. Page responses
 // always carry `Vary: Accept` so caches keep the two representations apart,
 // and successful ones a `Link` header naming the other representation.
 //
@@ -105,16 +106,17 @@ export async function negotiate(
   const choice = chooseRepresentation(request.headers.get("Accept"));
   if (choice === "none") return notAcceptable();
   if (choice === "html") {
-    const page = await fetchOrigin(pageRequest);
-    return withLinks(withVaryAccept(page), url, "markdown");
+    return asPage(await fetchOrigin(pageRequest), url, "markdown");
   }
 
   const markdownUrl = new URL(markdownPath(url.pathname), url);
   const markdown = await fetchOrigin(new Request(markdownUrl, request));
-  if (markdown.ok) {
-    const response = withVaryAccept(markdown);
-    response.headers.set("Content-Type", MARKDOWN_TYPE);
-    return withLinks(response, url, "html");
+  // Anything but a 404 means there is one, even if it's only to say that the
+  // client's copy is still fresh (304) or that the origin is failing.
+  if (markdown.status !== 404) {
+    const response = asPage(markdown, url, "html");
+    if (response.ok) response.headers.set("Content-Type", MARKDOWN_TYPE);
+    return response;
   }
 
   // No Markdown twin: either the page doesn't exist, or it's HTML-only. RFC
@@ -123,7 +125,7 @@ export async function negotiate(
   const page = await fetchOrigin(pageRequest);
   if (page.status === 404)
     return markdownNotFound(url.pathname, request.method);
-  return withLinks(withVaryAccept(page), url, null);
+  return asPage(page, url, null);
 }
 
 // Only extensionless GET/HEAD paths are pages; files such as /llms.txt or
@@ -202,15 +204,24 @@ function canonicalUrl(pathname: string): string {
   return SITE + (pathname.replace(/\/+$/, "") || "/");
 }
 
-// RFC 8288 Link header on a successful page response: its canonical URL, the
-// other representation (`alternate` names the type that wasn't served, or is
-// null when there is none), and the sitemap.
-function withLinks(
-  response: Response,
+// A page as the origin sent it, plus what GitHub Pages can't say about it: that
+// it varies by Accept and, if it was found, an RFC 8288 Link header with its
+// canonical URL, its other representation (`alternate` names the type that
+// wasn't served, or is null when there is none), the sitemap and the ARD file.
+function asPage(
+  original: Response,
   url: URL,
   alternate: Representation | null,
 ): Response {
+  // A copy, because a fetched response's headers can't be changed.
+  const response = new Response(original.body, original);
+  const vary = response.headers.get("Vary");
+  const varies = (vary ?? "").split(",").map((v) => v.trim().toLowerCase());
+  if (!varies.includes("accept") && !varies.includes("*")) {
+    response.headers.set("Vary", vary ? `${vary}, Accept` : "Accept");
+  }
   if (response.status !== 200) return response;
+
   const links = [`<${canonicalUrl(url.pathname)}>; rel="canonical"`];
   if (alternate === "markdown") {
     links.push(
@@ -225,16 +236,6 @@ function withLinks(
   links.push(`<${SITE}/.well-known/ard.json>; rel="ard"`);
   response.headers.append("Link", links.join(", "));
   return response;
-}
-
-function withVaryAccept(response: Response): Response {
-  const copy = new Response(response.body, response);
-  const vary = copy.headers.get("Vary");
-  const varies = (vary ?? "").split(",").map((v) => v.trim().toLowerCase());
-  if (!varies.includes("accept") && !varies.includes("*")) {
-    copy.headers.set("Vary", vary ? `${vary}, Accept` : "Accept");
-  }
-  return copy;
 }
 
 function notAcceptable(): Response {

@@ -54,7 +54,12 @@ interface JsonRpcRequest {
   jsonrpc: "2.0";
   id?: string | number | null;
   method: string;
-  params?: Record<string, unknown>;
+  params?: Record<string, unknown> | null;
+}
+
+export interface ToolResult {
+  content: { type: "text"; text: string }[];
+  isError?: boolean;
 }
 
 type Outcome =
@@ -113,15 +118,24 @@ export async function handleMcp(
   if (message.id === undefined)
     return new Response(null, { status: 202, headers: CORS });
 
-  const outcome = await dispatch(message, request.url, fetchOrigin);
+  let outcome: Outcome;
+  try {
+    outcome = await dispatch(message, request.url, fetchOrigin);
+  } catch (error) {
+    // The origin is down, most likely. Clients expect an answer with their id.
+    console.error(error);
+    outcome = { error: { code: -32603, message: `Internal error: ${error}` } };
+  }
   return jsonResponse({ jsonrpc: "2.0", id: message.id, ...outcome });
 }
 
 async function dispatch(
-  { method, params = {} }: JsonRpcRequest,
+  message: JsonRpcRequest,
   requestUrl: string,
   fetchOrigin: FetchOrigin,
 ): Promise<Outcome> {
+  const { method } = message;
+  const params = message.params ?? {};
   switch (method) {
     case "initialize": {
       const { name, title, version, instructions } = await loadManifest(
@@ -165,12 +179,7 @@ async function dispatch(
       const url = new URL(prompt.path, requestUrl);
       const response = await fetchOrigin(new Request(url));
       if (!response.ok)
-        return {
-          error: {
-            code: -32603,
-            message: `${response.status} fetching ${url.pathname}`,
-          },
-        };
+        throw new Error(`${response.status} fetching ${url.pathname}`);
       return {
         result: {
           description: prompt.description,
@@ -212,26 +221,40 @@ async function dispatch(
             message: `Unknown tool: ${String(params.name)}`,
           },
         };
-      const args = params.arguments ?? {};
-      const problem = validate(tool.inputSchema, args);
-      if (problem) return { result: errorResult(problem) };
-      const url = new URL(
-        resolvePath(tool.path, args as Record<string, string>),
-        requestUrl,
-      );
-      const response = await fetchOrigin(new Request(url));
-      if (!response.ok)
-        return {
-          result: errorResult(`${response.status} fetching ${url.pathname}`),
-        };
       return {
-        result: { content: [{ type: "text", text: await response.text() }] },
+        result: await callTool(tool, params.arguments, requestUrl, (url) =>
+          fetchOrigin(new Request(url)),
+        ),
       };
     }
     default:
       return {
         error: { code: -32601, message: `Method not found: ${method}` },
       };
+  }
+}
+
+/** Runs a tool: fetches the Markdown it stands for from `site`. What goes wrong comes back as the result. */
+export async function callTool(
+  tool: ToolDefinition,
+  args: unknown,
+  site: string,
+  fetchUrl: (url: URL) => Promise<Response>,
+): Promise<ToolResult> {
+  const given = args ?? {};
+  const problem = validate(tool.inputSchema, given);
+  if (problem) return errorResult(problem);
+  const url = new URL(
+    resolvePath(tool.path, given as Record<string, unknown>),
+    site,
+  );
+  try {
+    const response = await fetchUrl(url);
+    if (!response.ok)
+      return errorResult(`${response.status} fetching ${url.pathname}`);
+    return { content: [{ type: "text", text: await response.text() }] };
+  } catch (error) {
+    return errorResult(`Failed to fetch ${url.pathname}: ${error}`);
   }
 }
 
@@ -270,14 +293,15 @@ function validate(schema: InputSchema, args: unknown): string | null {
   return null;
 }
 
-// "/skills/{slug}.md" with { slug: "deep-modules" } → "/skills/deep-modules.md"
-function resolvePath(template: string, args: Record<string, string>): string {
+// "/skills/{skill}/references/{file}" with { skill: "red-flags", file: "map.md" }
+// → "/skills/red-flags/references/map.md". Only for arguments that have been validated.
+function resolvePath(template: string, args: Record<string, unknown>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) =>
     encodeURIComponent(String(args[key] ?? "")),
   );
 }
 
-function errorResult(message: string) {
+function errorResult(message: string): ToolResult {
   return { content: [{ type: "text", text: message }], isError: true };
 }
 
