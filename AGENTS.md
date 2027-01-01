@@ -14,7 +14,8 @@ Guidance for AI coding agents working in this repository. For what Clairvoyance 
 
 ## Writing skills
 
-- Skills translate *A Philosophy of Software Design* into checks an agent can run on real code. New or changed guidance should reinforce that philosophy, not general code-review advice.
+- Skills turn a philosophy of software design into checks an agent can run on real code. New or changed guidance should reinforce that philosophy, not general code-review advice.
+- The skills are inspired by *A Philosophy of Software Design*, but they are original work, not a summary of it. All guidance and examples were written from scratch by a real, living human (*cough* Cody Bromley *cough*) with the aim of creating actually valuable guidance and not AI summarized slop. You may reccommend changes to improve clarity or correctness, but it is never your place to write any new guidance yourself or add new skills. Also, while the skills are original, it is acceptable to reference the book for context or to support a point and short quotes are welcome where they add something meaningful as long as they are credited to John Ousterhout.
 - Follow the [`writing-skills`](https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md) process: write a failing scenario first, then the skill, then verify.
 - A skill's `description` decides when it triggers. Changes to a description can change triggering for neighboring skills, so re-run the relevant eval suite.
 - Keep `SKILL.md` focused; move long reference material into `references/`.
