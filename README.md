@@ -44,7 +44,7 @@ codex plugin marketplace add codybrom/clairvoyance
 codex plugin add clairvoyance@clairvoyance
 ```
 
-Older Codex versions only get the 16 skills, via a manual symlink — see [.codex/INSTALL.md](.codex/INSTALL.md) for that fallback and full troubleshooting.
+Older Codex versions only get the skills, via a manual symlink — see [.codex/INSTALL.md](.codex/INSTALL.md) for that fallback and full troubleshooting.
 
 ### Cursor
 
@@ -54,7 +54,7 @@ Cursor doesn't yet have a one-line "install from a GitHub URL" flow for unlisted
 git clone https://github.com/codybrom/clairvoyance.git ~/.cursor/plugins/local/clairvoyance
 ```
 
-Then check the **Customize** panel in the sidebar to confirm Clairvoyance and its 16 skills are listed.
+Then check the **Customize** panel in the sidebar to confirm Clairvoyance and its skills are listed.
 
 ### OpenCode
 
