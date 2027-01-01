@@ -4,6 +4,7 @@
   "description": "ESP for AI Coding — Agent skills on the philosophy of software design, grounded in decades of engineering experience.",
   "type": "module",
   "main": ".opencode/plugins/clairvoyance.js",
+  "exports": "./.opencode/plugins/clairvoyance.js",
   "license": "MIT",
   "homepage": "https://clairvoyance.fyi",
   "repository": {
