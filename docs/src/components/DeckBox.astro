@@ -266,7 +266,8 @@ const cards = getAllSkills().map((skill) => ({ slug: skill.slug, name: skill.tit
     position: relative;
     pointer-events: auto;
     cursor: grab;
-    touch-action: none;
+    /* Sideways drags turn the box. Up and down still scrolls the page. */
+    touch-action: pan-y;
     -webkit-user-select: none;
     user-select: none;
 

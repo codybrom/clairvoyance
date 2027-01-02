@@ -23,7 +23,7 @@ const Picture = { about: DeckBox, aposd: Grimoire }[page.slug];
     <h1>{page.title}</h1>
     {page.updated && <p class="updated">Last updated: {page.updated}</p>}
 
-    <Fragment set:html={page.html} />
+    <div class="text" set:html={page.html} />
   </article>
 </Layout>
 
@@ -36,51 +36,38 @@ const Picture = { about: DeckBox, aposd: Grimoire }[page.slug];
       max-width: 42rem;
     }
 
-    & .picture {
-      /* Centered in what the text leaves free. It sticks where it starts and
-         fits between the header (4rem) and the footer (6.6rem), so it holds
-         still however far you scroll. */
-      --free: calc(100% - 42rem);
-      --top: calc(4rem + var(--above));
-      --size: min(25rem, var(--free) - 3.5rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
-      float: right;
-      position: sticky;
-      top: var(--top);
-      width: var(--size);
-      margin-inline: calc((var(--free) - var(--size)) / 2);
-      /* Into the space before the footer. */
-      margin-bottom: calc(-1 * clamp(4rem, 9vw, 8rem));
+    @media (width > 64rem) {
+      & .picture {
+        /* Centered in what the text leaves free. It sticks where it starts and
+           fits between the header (4rem) and the footer (6.6rem), so it holds
+           still however far you scroll. */
+        --free: calc(100% - 42rem);
+        --top: calc(4rem + var(--above));
+        --size: min(25rem, var(--free) - 3.5rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
+        float: right;
+        position: sticky;
+        top: var(--top);
+        width: var(--size);
+        margin-inline: calc((var(--free) - var(--size)) / 2);
+        /* Into the space before the footer. */
+        margin-bottom: calc(-1 * clamp(4rem, 9vw, 8rem));
 
-      /* --tall is its height for each unit of width. */
-      /* The deck, with room for the cards to fall out of it. */
-      &:has(:global(.deck-box)) {
-        --tall: 1.87;
-      }
-
-      /* The open book is wide and short, so it sits halfway down. It floats by
-         itself, so its shadow can stay put. */
-      &:has(:global(.book)) {
-        --tall: 0.88;
-        /* Not 100%, which would mean the height when it's used in `top`. */
-        --free: calc(min(100vw, var(--page)) - 2 * var(--gutter) - 42rem);
-        --size: min(38rem, var(--free) - 3rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
-        --drop: max(0rem, (100dvh - var(--top) - 7.5rem - var(--size) * var(--tall)) / 2);
-        top: calc(var(--top) + var(--drop));
-        margin-top: var(--drop);
-      }
-
-      @media (width <= 64rem) {
-        float: none;
-        position: static;
-        width: 7.5rem;
-        margin: 0.5rem 0 1.5rem;
-
+        /* --tall is its height for each unit of width. */
+        /* The deck, with room for the cards to fall out of it. */
         &:has(:global(.deck-box)) {
-          margin-bottom: 2.75rem;
+          --tall: 1.87;
         }
+
+        /* The open book is wide and short, so it sits halfway down. It floats by
+           itself, so its shadow can stay put. */
         &:has(:global(.book)) {
-          width: 15rem;
-          margin: 1rem 0 3rem;
+          --tall: 0.88;
+          /* Not 100%, which would mean the height when it's used in `top`. */
+          --free: calc(min(100vw, var(--page)) - 2 * var(--gutter) - 42rem);
+          --size: min(38rem, var(--free) - 3rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
+          --drop: max(0rem, (100dvh - var(--top) - 7.5rem - var(--size) * var(--tall)) / 2);
+          top: calc(var(--top) + var(--drop));
+          margin-top: var(--drop);
         }
       }
     }
@@ -98,8 +85,12 @@ const Picture = { about: DeckBox, aposd: Grimoire }[page.slug];
       }
     }
 
-    & .updated + :global(*) {
+    & .updated + .text {
       margin-top: 1.75rem;
+
+      & > :global(:first-child) {
+        margin-top: 0;
+      }
     }
 
     & :global(h2) {
@@ -123,6 +114,46 @@ const Picture = { about: DeckBox, aposd: Grimoire }[page.slug];
 
     & :global(code) {
       font-size: 0.92em;
+    }
+
+    /* No room beside the text, so the picture goes between it and the title, in
+       the middle and as big as fits with some text still showing below. */
+    @media (width <= 64rem) {
+      &:has(.picture) {
+        display: flex;
+        flex-direction: column;
+        /* There's more canvas than screen, for things to fly into. */
+        overflow-x: clip;
+      }
+
+      & .picture ~ h1 {
+        order: -1;
+      }
+
+      & .picture {
+        --size: max(9rem, min(var(--widest), (100svh - 15rem) / var(--tall)));
+        width: var(--size);
+        align-self: center;
+
+        &:has(:global(.deck-box)) {
+          --tall: 1.48;
+          --widest: min(68vw, 20rem);
+          /* The space for the cards to pop into can be the title's, too. */
+          margin: calc(var(--size) * -0.24) 0 3.25rem;
+        }
+
+        &:has(:global(.book)) {
+          --widest: min(94%, 30rem);
+          /* Closed, it's as tall as the picture. */
+          --closed-zoom: 1.05;
+          --tall: 0.88;
+          margin-bottom: 2.25rem;
+        }
+      }
+
+      & .picture ~ .text > :global(:first-child) {
+        margin-top: 0;
+      }
     }
   }
 </style>

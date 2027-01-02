@@ -45,6 +45,8 @@ const OPENS_AT = 10;
 const TURNS_TO = LEAVES - 6;
 /** Seconds between pages turning. */
 const READING = 1.7;
+/** How long it stays closed on a touch screen, in ms. */
+const OPENS_ITSELF_MS = 2200;
 
 /** Upright at the deck's angle, facing the text beside it, or lying down. */
 const STANDING = { x: rad(20), y: rad(-24), z: 0, height: 4, zoom: 0.8 };
@@ -458,9 +460,12 @@ export function openGrimoire(stage: HTMLElement, pillars: Pillar[]) {
 
   const picture = new Stage3d(stage, { object: world, distance: 1700, layout, step });
   const wake = () => picture.wake();
+  const standing = { ...STANDING };
 
   function layout() {
     const size = stage.offsetWidth;
+    // The page can ask for it to be bigger while it's closed.
+    standing.zoom = Number(getComputedStyle(stage).getPropertyValue("--closed-zoom")) || STANDING.zoom;
     picture.fit(-size * ROOM, -size * ROOM, size * (1 + 2 * ROOM), stage.offsetHeight + size * 2 * ROOM);
     world.scale.setScalar(size / 128);
     sparks.material.size = clamp(size / 110, 2, 4) * picture.pixelRatio;
@@ -626,7 +631,7 @@ export function openGrimoire(stage: HTMLElement, pillars: Pillar[]) {
     turned.heading = frame.settle(turned.heading, asked.heading, dragging ? 22 : 5, 0.001);
     // Floats like the cards do elsewhere on the site, and less once it's open.
     const float = still ? 0 : sin((clock / 7) * 2 * PI) * (1 - down * 0.5);
-    const blend = (key: keyof typeof STANDING) => lerp(STANDING[key], LYING[key], down);
+    const blend = (key: keyof typeof STANDING) => lerp(standing[key], LYING[key], down);
     // Lying down, a turn to the side is a spin on the table.
     book.rotation.set(
       blend("x") + turned.tip,
@@ -678,4 +683,14 @@ export function openGrimoire(stage: HTMLElement, pillars: Pillar[]) {
 
   picture.open();
   stage.classList.add("is-ready");
+
+  // A touch screen can't point at it, so there it opens by itself, once you've
+  // had a look at the cover. Unless you get to it first.
+  if (matchMedia("(hover: none)").matches && !picture.prefersStill) {
+    const opening = setTimeout(() => {
+      tapped = true;
+      wake();
+    }, OPENS_ITSELF_MS);
+    stage.addEventListener("pointerdown", () => clearTimeout(opening), { once: true });
+  }
 }
