@@ -9,7 +9,7 @@ import {
   Star,
   WavesHorizontal as Waves,
 } from "@lucide/astro";
-import { PILLAR_HUES } from "../utils/skills";
+import { PILLARS } from "../utils/skills";
 
 const tabIconMap: Record<string, any> = {
   "1-structure": Star,
@@ -19,13 +19,9 @@ const tabIconMap: Record<string, any> = {
   "5-diagnostic": Waves,
 };
 
-const tabHueMap: Record<string, number> = {
-  "1-structure": PILLAR_HUES.Structure,
-  "2-abstraction": PILLAR_HUES.Abstraction,
-  "3-clarity": PILLAR_HUES.Clarity,
-  "4-process": PILLAR_HUES.Process,
-  "5-diagnostic": PILLAR_HUES.Diagnostic,
-};
+const tabHueMap: Record<string, number> = Object.fromEntries(
+  PILLARS.map(({ name, hue }, i) => [`${i + 1}-${name.toLowerCase()}`, hue]),
+);
 
 interface Props {
   replays: {

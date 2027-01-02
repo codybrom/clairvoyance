@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { getInstallGuide } from "../utils/install";
 import { mcpInstallMarkdown } from "../utils/tools";
-import { SITE_URL, markdownResponse } from "../utils/site";
+import { markdownResponse } from "../utils/markdown";
+import { SITE_URL } from "../utils/site";
 
 // /install as Markdown, served by the edge Worker for `Accept: text/markdown`.
 export const GET: APIRoute = () => {

@@ -1,30 +1,18 @@
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { lastCommitDate } from "./src/utils/git.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// Last commit date of the source behind a page, for the sitemap's <lastmod>.
-// Needs full git history (deploy.yml checks out with fetch-depth: 0).
-function lastCommitDate(...paths) {
-  const date = execFileSync(
-    "git",
-    ["log", "-1", "--format=%aI", "--", ...paths],
-    {
-      cwd: REPO_ROOT,
-      encoding: "utf-8",
-    },
-  ).trim();
-  return date || undefined;
-}
-
+/** The files behind a page, for the sitemap's <lastmod>. */
 function sourceOf(pathname) {
   const skill = pathname.match(/^\/skills\/([^/]+)$/);
   if (skill) return [`skills/${skill[1]}/SKILL.md`];
-  if (pathname === "/install") return ["README.md"];
-  const info = pathname.match(/^\/(about|contact|privacy)$/);
-  if (info) return [`docs/src/content/info/${info[1]}.md`];
+  if (pathname === "/install") return ["README.md", "skills", "docs/src/pages/install.astro"];
+  const info = `docs/src/content/info${pathname}.md`;
+  if (existsSync(REPO_ROOT + info)) return [info];
   // The homepage and /skills list every skill, so they change when any does.
   return ["skills", "docs/src"];
 }
@@ -37,7 +25,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       serialize(item) {
-        item.lastmod = lastCommitDate(...sourceOf(new URL(item.url).pathname));
+        item.lastmod = lastCommitDate(REPO_ROOT, ...sourceOf(new URL(item.url).pathname)) ?? undefined;
         return item;
       },
     }),

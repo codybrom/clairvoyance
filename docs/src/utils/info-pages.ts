@@ -1,6 +1,6 @@
 // The site's plain-prose pages (about, contact, privacy). Each is authored once
 // as Markdown in src/content/info/ and published twice: as HTML at /<slug> and
-// verbatim at /<slug>.md for agents (see edge/worker.js).
+// as it is, under a heading, at /<slug>.md for agents (see edge/worker.ts).
 import matter from "gray-matter";
 import { Marked } from "marked";
 

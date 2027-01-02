@@ -72,8 +72,8 @@ function sha256(bytes: Buffer): string {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
-function lastCommitDate(file: string): string {
-  return execFileSync("git", ["log", "-1", "--format=%aI", "--", file], {
+function lastCommitDate(...paths: string[]): string {
+  return execFileSync("git", ["log", "-1", "--format=%aI", "--", ...paths], {
     encoding: "utf-8",
   }).trim();
 }
@@ -475,9 +475,14 @@ test("agent-setup.md tells the agent to run the install itself, per platform", (
   assert.match(md, /run(ning)? the commands yourself/i);
   assert.match(md, /^## Updating$/m);
   assert.ok(
-    md.includes("/plugin update clairvoyance"),
-    "update commands included",
+    md.includes("`claude plugin update clairvoyance`"),
+    "update commands included, as ones an agent can run",
   );
+  assert.ok(
+    md.includes("npx -y skills add codybrom/clairvoyance --skill '*' --yes --global"),
+    "skills.sh doesn't stop to ask questions",
+  );
+  assert.ok(md.includes("npx -y skills update --source codybrom/clairvoyance --yes --global"));
   for (const { name } of installPlatforms()) {
     assert.match(
       md,
@@ -993,9 +998,12 @@ test("server.json is ready for the MCP Registry and matches the server card", ()
 
 test("llms.txt says when to use Clairvoyance, and when not to", () => {
   const llms = read("llms.txt");
-  const section = llms.slice(llms.indexOf("## When to use Clairvoyance"));
+  const start = llms.indexOf("## When to use Clairvoyance");
+  const section = llms.slice(start, llms.indexOf("\n## ", start + 1));
   assert.ok(llms.includes("## When to use Clairvoyance"));
   assert.ok((section.match(/^- /gm) ?? []).length >= 5, "names concrete jobs");
+  const named = [...section.matchAll(/^- .*\(([^)]+)\)$/gm)].flatMap((m) => m[1].split(", "));
+  assert.deepEqual(named.sort(), [...skillSlugs].sort(), "every skill has a job");
   assert.match(section, /Not for/i);
   assert.ok(
     llms.includes(`(${SITE}/skills/llms.txt)`) &&
@@ -1087,7 +1095,10 @@ test("every sitemap entry has a lastmod, and skill pages use the skill's commit 
   const install = entries.find(([, loc]) => loc === `${SITE}/install`);
   assert.equal(
     new Date(install![2]).getTime(),
-    new Date(lastCommitDate(path.join(ROOT, "..", "README.md"))).getTime(),
+    // The page is the README's install steps, plus a list of the skills.
+    new Date(
+      lastCommitDate(path.join(ROOT, "..", "README.md"), SKILLS_DIR, path.join(ROOT, "src/pages/install.astro")),
+    ).getTime(),
   );
   for (const slug of skillSlugs) {
     const entry = entries.find(([, loc]) => loc === `${SITE}/skills/${slug}`);

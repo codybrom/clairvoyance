@@ -57,6 +57,14 @@ export function getInstallGuide(): InstallGuide {
   return _cache;
 }
 
+/** The commands in a platform's first code block. */
+export function installCommands(platformId: string): string {
+  const platform = getInstallGuide().platforms.find((p) => p.id === platformId);
+  const block = platform?.markdown.match(/^```\w*\n([\s\S]*?)\n```$/m);
+  if (!block) throw new Error(`README has no commands for ${platformId}`);
+  return block[1];
+}
+
 export function renderMarkdown(markdown: string): string {
   return marked.parse(markdown) as string;
 }

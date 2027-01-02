@@ -1,19 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
 import matter from "gray-matter";
-import { Marked } from "marked";
+import { lastCommitDate } from "./git";
 
 export interface Skill {
   slug: string;
   name: string;
   title: string;
   description: string;
+  /** One-line question for listings. */
+  question: string;
   pillar: string;
   pillarIcon: string;
   pillarHue: number;
   content: string;
-  htmlContent: string;
   lastUpdated: string | null;
   /** File names in the skill's references/ folder. */
   references: string[];
@@ -33,19 +33,38 @@ export interface Agent {
   model: string | null;
 }
 
-const PILLAR_HUES: Record<string, number> = {
-  Structure: 75, // gold/amber
-  Abstraction: 155, // teal
-  Clarity: 275, // violet
-  Process: 30, // orange
-  Diagnostic: 25, // red
+/** The question each skill asks, for listings on the site. */
+const SKILL_QUESTIONS: Record<string, string> = {
+  "deep-modules": "Does this interface eliminate complexity or add to it?",
+  "module-boundaries": "Are these modules properly separated, or does something link them incorrectly?",
+  "information-hiding": "Is a design decision leaking out of the module that should own it?",
+  "pull-complexity-down": "Is every caller doing setup the module could just do itself?",
+  "general-vs-special": "Does this interface have parameters that only exist for one caller?",
+  "error-design": "Is error handling pushing work onto callers that the module could handle itself?",
+  "abstraction-quality": "Does this layer add anything, or just repeat the one below it?",
+  "naming-obviousness": "Can this method be understood without reading another one in a different file?",
+  "comments-docs": "Do these comments say something the code can't?",
+  "strategic-mindset": "How much time went into design? Aim for 10 to 20 percent.",
+  "design-it-twice": "Did you try a second design?",
+  "code-evolution": "Does this diff fit the design you already have?",
+  "complexity-recognition": "Where's the complexity coming from? Change amplification, cognitive load or unknown unknowns?",
+  "red-flags": "Which design smells does this code have?",
+  "design-review": "Runs the other skills in order, from a quick complexity check through a full red flags scan.",
+  diagnose: "Is this file a mess? It'll pick the skill to run.",
 };
 
-const PILLARS = [
+/**
+ * Every skill has to be in one of these, in the order they're listed on the site.
+ * A new one also needs a question above, a drawing in skillIcons.ts and an answer
+ * that leads to it in skillChooser.ts, a job in WHEN_TO_USE in markdown.ts and a
+ * row in the README. The build and the tests check.
+ */
+export const PILLARS = [
   {
     icon: "Star",
     name: "Structure",
-    hue: PILLAR_HUES.Structure,
+    hue: 75, // amber
+    blurb: "How your code is split into modules and what each one keeps to itself.",
     skills: [
       "deep-modules",
       "module-boundaries",
@@ -56,19 +75,22 @@ const PILLARS = [
   {
     icon: "Plus",
     name: "Abstraction",
-    hue: PILLAR_HUES.Abstraction,
+    hue: 155, // green
+    blurb: "Interfaces, error handling and the layers in between.",
     skills: ["general-vs-special", "error-design", "abstraction-quality"],
   },
   {
     icon: "Circle",
     name: "Clarity",
-    hue: PILLAR_HUES.Clarity,
+    hue: 235, // blue
+    blurb: "Your names and your comments.",
     skills: ["naming-obviousness", "comments-docs"],
   },
   {
     icon: "Diamond",
     name: "Process",
-    hue: PILLAR_HUES.Process,
+    hue: 305, // violet
+    blurb: "Planning a design, and reviewing changes to it later on.",
     skills: [
       "strategic-mindset",
       "design-it-twice",
@@ -79,7 +101,8 @@ const PILLARS = [
   {
     icon: "Waves",
     name: "Diagnostic",
-    hue: PILLAR_HUES.Diagnostic,
+    hue: 25, // red
+    blurb: "Scanning for problems, or working out which skill to run.",
     skills: ["red-flags", "design-review", "diagnose"],
   },
 ];
@@ -99,13 +122,16 @@ function findSkillsDir(dir: string): string {
 const SKILLS_DIR = findSkillsDir(import.meta.dirname);
 export const REPO_ROOT = path.dirname(SKILLS_DIR);
 
-function findPillar(slug: string): { name: string; icon: string; hue: number } {
-  for (const p of PILLARS) {
-    if (p.skills.includes(slug)) {
-      return { name: p.name, icon: p.icon, hue: p.hue };
-    }
-  }
-  return { name: "Unknown", icon: "Circle", hue: 75 };
+function findPillar(slug: string) {
+  const pillar = PILLARS.find((p) => p.skills.includes(slug));
+  if (!pillar) throw new Error(`${slug} isn't in any pillar. Add it to PILLARS in docs/src/utils/skills.ts`);
+  return pillar;
+}
+
+function questionFor(slug: string): string {
+  const question = SKILL_QUESTIONS[slug];
+  if (!question) throw new Error(`${slug} has no question. Add it to SKILL_QUESTIONS in docs/src/utils/skills.ts`);
+  return question;
 }
 
 function extractTitle(content: string): string {
@@ -113,20 +139,6 @@ function extractTitle(content: string): string {
   if (!match) return "";
   return match[1].trim().replace(/\s+Review Lens$/, "");
 }
-
-function getLastCommitDate(filePath: string): string | null {
-  try {
-    const date = execSync(`git log -1 --format=%aI -- "${filePath}"`, {
-      encoding: "utf-8",
-      cwd: SKILLS_DIR,
-    }).trim();
-    return date || null;
-  } catch {
-    return null;
-  }
-}
-
-const marked = new Marked();
 
 let _cache: Skill[] | null = null;
 
@@ -151,12 +163,12 @@ export function getAllSkills(): Skill[] {
       name: data.name || dir.name,
       title,
       description: data.description || "",
+      question: questionFor(dir.name),
       pillar: pillar.name,
       pillarIcon: pillar.icon,
       pillarHue: pillar.hue,
       content,
-      htmlContent: marked.parse(content) as string,
-      lastUpdated: getLastCommitDate(skillPath),
+      lastUpdated: lastCommitDate(REPO_ROOT, skillPath),
       references: listReferences(path.join(SKILLS_DIR, dir.name, "references")),
       argumentHint: data["argument-hint"]?.replace(/^\[|\]$/g, "") ?? null,
     });
@@ -209,25 +221,19 @@ export function summaryOf(description: string): string {
   return summary.endsWith(".") ? summary : `${summary}.`;
 }
 
-export function getSkill(slug: string): Skill | undefined {
-  return getAllSkills().find((s) => s.slug === slug);
+/** Throws if there's no such skill, so a wrong name fails the build instead of leaving a gap. */
+export function getSkill(slug: string): Skill {
+  const skill = getAllSkills().find((s) => s.slug === slug);
+  if (!skill) throw new Error(`There's no skill called ${slug}`);
+  return skill;
 }
 
 export function getSkillsByPillar(): {
   name: string;
   icon: string;
   hue: number;
+  blurb: string;
   skills: Skill[];
 }[] {
-  const all = getAllSkills();
-  return PILLARS.map((p) => ({
-    name: p.name,
-    icon: p.icon,
-    hue: p.hue,
-    skills: p.skills
-      .map((slug) => all.find((s) => s.slug === slug)!)
-      .filter(Boolean),
-  }));
+  return PILLARS.map((p) => ({ ...p, skills: p.skills.map(getSkill) }));
 }
-
-export { PILLARS, PILLAR_HUES };

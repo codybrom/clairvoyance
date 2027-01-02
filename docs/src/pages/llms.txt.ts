@@ -1,14 +1,8 @@
 import type { APIRoute } from "astro";
 import { getAllSkills } from "../utils/skills";
 import { MCP_URL } from "../utils/tools";
-import {
-  AGENT_SETUP_URL,
-  INTRO,
-  SITE_URL,
-  SKILL_CHOOSER,
-  TAGLINE,
-  WHEN_TO_USE,
-} from "../utils/site";
+import { CREDIT, INTRO, SKILL_CHOOSER, WHEN_TO_USE } from "../utils/markdown";
+import { AGENT_SETUP_URL, REPO_URL, SITE_URL, TAGLINE } from "../utils/site";
 
 export const GET: APIRoute = () => {
   const skills = getAllSkills();
@@ -33,17 +27,17 @@ export const GET: APIRoute = () => {
     "",
     "## Links",
     "",
-    "- [GitHub](https://github.com/codybrom/clairvoyance)",
+    `- [GitHub](${REPO_URL})`,
     `- [Installation](${SITE_URL}/install.md)`,
     `- [Agent setup](${AGENT_SETUP_URL}): instructions your agent can follow to install Clairvoyance for you`,
     `- [MCP server](${MCP_URL}): every skill as an MCP tool, for clients that can't install the plugin`,
     `- [Skills index](${SITE_URL}/skills/llms.txt): just the skill catalog`,
     `- [MCP server details](${SITE_URL}/mcp/llms.txt): connecting, tools, and what the server receives`,
-    "- [Full content](https://clairvoyance.fyi/llms-full.txt)",
+    `- [Full content](${SITE_URL}/llms-full.txt)`,
     "",
     "## Source & License",
     "",
-    "Created by [Cody Bromley](https://github.com/codybrom). Inspired by *A Philosophy of Software Design* by John K. Ousterhout. Licensed under the [MIT License](https://github.com/codybrom/clairvoyance/blob/main/LICENSE).",
+    CREDIT,
     "",
   ];
 

@@ -4,29 +4,28 @@
 // and /mcp.
 import AgentLogo from "./AgentLogo.astro";
 import VSCodeLogo from "../assets/clients/vscode.svg";
-import { MCP_INSTALL, MCP_URL } from "../utils/tools";
+import { MCP_CLIENTS, MCP_URL } from "../utils/tools";
 
-const commands = [
-  { label: "Claude Code", command: MCP_INSTALL.claudeCode },
-  { label: "Codex", command: MCP_INSTALL.codex },
-];
+// Whatever can be added in one click gets a button, and the rest a command.
+const oneClick = MCP_CLIENTS.filter((client) => client.link);
+const commands = MCP_CLIENTS.filter((client) => !client.link);
 ---
 
 <div class="mcp-install">
   <div class="mcp-buttons">
-    <a href={MCP_INSTALL.vscode} class="mcp-btn">
-      <VSCodeLogo class="agent-logo" aria-hidden="true" />
-      Add to VS Code
-    </a>
-    <a href={MCP_INSTALL.cursor} class="mcp-btn">
-      <AgentLogo id="cursor" />
-      Add to Cursor
-    </a>
+    {
+      oneClick.map(({ id, name, link }) => (
+        <a href={link} class="mcp-btn">
+          {id === "vscode" ? <VSCodeLogo class="agent-logo" aria-hidden="true" /> : <AgentLogo id={id} />}
+          Add to {name}
+        </a>
+      ))
+    }
   </div>
   {
-    commands.map(({ label, command }) => (
+    commands.map(({ name, command }) => (
       <>
-        <p class="mcp-label">{label}:</p>
+        <p class="mcp-label">{name}:</p>
         <div class="mcp-code">
           <pre><code>{command}</code></pre>
           <button type="button" class="mcp-copy" data-copy={command}>Copy</button>
