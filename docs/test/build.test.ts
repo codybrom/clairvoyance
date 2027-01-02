@@ -9,6 +9,8 @@ import crypto from "node:crypto";
 import matter from "gray-matter";
 import { execFileSync } from "node:child_process";
 import { handle, negotiate } from "../edge/worker.ts";
+import { QUESTIONS } from "../src/utils/skillChooser.ts";
+import { SKILL_ICONS } from "../src/utils/skillIcons.ts";
 import { registerWebMcpTools, type ModelContext } from "../src/utils/webmcp.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -353,6 +355,16 @@ test("skill pages only link to files that exist", () => {
     const html = read(`skills/${slug}/index.html`);
     for (const [, file] of html.matchAll(/blob\/main\/(skills\/[^"#]+)"/g))
       assert.ok(fs.existsSync(path.join(SKILLS_DIR, "..", file)), `${slug}: ${file}`);
+  }
+});
+
+test("every skill has a drawing, a row in the README and a way to it through the quiz", () => {
+  const readme = fs.readFileSync(path.join(ROOT, "..", "README.md"), "utf-8");
+  const answers = Object.values(QUESTIONS).flatMap(({ options }) => options);
+  for (const slug of skillSlugs) {
+    assert.ok(SKILL_ICONS[slug], `${slug} has a drawing`);
+    assert.ok(readme.includes(`\n| \`${slug}\` |`), `${slug} is in the README`);
+    assert.ok(answers.some((a) => "result" in a && (a.result === slug || a.also === slug)), `the quiz leads to ${slug}`);
   }
 });
 

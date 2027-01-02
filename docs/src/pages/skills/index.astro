@@ -2,6 +2,7 @@
 import Layout from "../../layouts/Layout.astro";
 import GetClairvoyance from "../../components/GetClairvoyance.astro";
 import PillarCard from "../../components/PillarCard.astro";
+import SkillQuiz from "../../components/SkillQuiz.astro";
 import SkillRows from "../../components/SkillRows.astro";
 import { SITE_URL } from "../../utils/site";
 import { getSkillsByPillar } from "../../utils/skills";
@@ -22,6 +23,7 @@ const pillarGroups = getSkillsByPillar();
           Software design skills for AI coding agents, organized by pillar. Your agent picks
           one when it fits, or you can call one by name.
         </p>
+        <button type="button" class="btn" data-opens-quiz>Which skill do I need?</button>
       </div>
     </header>
 
@@ -45,6 +47,8 @@ const pillarGroups = getSkillsByPillar();
       ))
     }
   </div>
+
+  <SkillQuiz />
 
   <GetClairvoyance />
 </Layout>
