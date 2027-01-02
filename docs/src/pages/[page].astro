@@ -1,4 +1,5 @@
 ---
+import DeckBox from "../components/DeckBox.astro";
 import Layout from "../layouts/Layout.astro";
 import { getInfoPages, type InfoPage } from "../utils/info-pages";
 import { SITE_URL } from "../utils/site";
@@ -8,6 +9,7 @@ export function getStaticPaths() {
 }
 
 const { page } = Astro.props as { page: InfoPage };
+const Picture = { about: DeckBox }[page.slug];
 ---
 
 <Layout
@@ -16,6 +18,7 @@ const { page } = Astro.props as { page: InfoPage };
   canonical={`${SITE_URL}/${page.slug}`}
 >
   <article class="info-page wrap">
+    {Picture && <div class="picture"><Picture /></div>}
     <h1>{page.title}</h1>
     {page.updated && <p class="updated">Last updated: {page.updated}</p>}
 
@@ -30,6 +33,39 @@ const { page } = Astro.props as { page: InfoPage };
 
     & > :global(*) {
       max-width: 42rem;
+    }
+
+    & .picture {
+      /* Centered in what the text leaves free. It sticks where it starts and
+         fits between the header (4rem) and the footer (6.6rem), so it holds
+         still however far you scroll. */
+      --free: calc(100% - 42rem);
+      --top: calc(4rem + var(--above));
+      --size: min(25rem, var(--free) - 3.5rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
+      float: right;
+      position: sticky;
+      top: var(--top);
+      width: var(--size);
+      margin-inline: calc((var(--free) - var(--size)) / 2);
+      /* Into the space before the footer. */
+      margin-bottom: calc(-1 * clamp(4rem, 9vw, 8rem));
+
+      /* --tall is its height for each unit of width. */
+      /* The deck, with room for the cards to fall out of it. */
+      &:has(:global(.deck-box)) {
+        --tall: 1.87;
+      }
+
+      @media (width <= 64rem) {
+        float: none;
+        position: static;
+        width: 7.5rem;
+        margin: 0.5rem 0 1.5rem;
+
+        &:has(:global(.deck-box)) {
+          margin-bottom: 2.75rem;
+        }
+      }
     }
 
     & .updated {

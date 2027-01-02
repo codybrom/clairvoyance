@@ -1,0 +1,329 @@
+---
+// The tuck box the cards come in. Once deckBox3d loads, it's an object you can
+// turn, with a few cards inside for every skill. Until then it's this drawing of the
+// sealed box, lined up with it. Without WebGL the drawing stays, has no seal, and
+// opens when you point at it.
+import PillarCard from "./PillarCard.astro";
+import { STOCK } from "../utils/deckArt";
+import { PILLARS, getAllSkills } from "../utils/skills";
+import { SYMBOLS } from "../utils/symbols";
+
+const middle = (PILLARS.length - 1) / 2;
+const pillars = PILLARS.map(({ name, icon, hue }) => ({ name, icon, hue }));
+const cards = getAllSkills().map((skill) => ({ slug: skill.slug, name: skill.title, icon: skill.pillarIcon, hue: skill.pillarHue }));
+---
+
+<div class="deck-box" role="img" aria-label="A deck of Clairvoyance cards" data-pillars={JSON.stringify(pillars)} data-cards={JSON.stringify(cards)}>
+  <div
+    class="scene"
+    aria-hidden="true"
+    style={`--stock:${STOCK.face};--line:${STOCK.line};--lit-edge:${STOCK.lid};--text:${STOCK.text};--paper:${STOCK.paper};--ink:${STOCK.ink}`}
+  >
+    <div class="panel back"></div>
+    <div class="panel side left"></div>
+    <div class="panel side right"></div>
+    <div class="lid flap"><div class="tongue flap"></div></div>
+    {
+      PILLARS.map((pillar, i) => (
+        <div class="card" style={`--pillar-hue:${pillar.hue};--from-middle:${i - middle};--i:${i}`}>
+          <PillarCard icon={pillar.icon} name={pillar.name} />
+        </div>
+      ))
+    }
+    <div class="front">
+      <svg viewBox="0 0 90 114">
+        {/* A notch for your thumb, to reach the tongue. */}
+        <path class="cover" d="M0.3 0.3H33.5A11.5 11.5 0 0 0 56.5 0.3H89.7V113.7H0.3Z" />
+        <path class="frame" d="M7 7H29.5A17 17 0 0 0 60.5 7H83V107H7Z" />
+        {
+          PILLARS.map((pillar, i) => (
+            <g style={`--pillar-hue:${pillar.hue}`} transform={`translate(${18 + i * 13.5} 78) scale(0.1) translate(-50 -50)`}>
+              {SYMBOLS[pillar.icon].filter((_, line) => line % 2 === 0).map((d) => <path class="symbol" d={d} />)}
+            </g>
+          ))
+        }
+        <g class="seal">
+          <path d="M31.1 0.3H58.9V32A6.6 6.6 0 0 0 52.3 38.6H37.7A6.6 6.6 0 0 0 31.1 32Z" />
+          <circle cx="45" cy="19.2" r="10.4" />
+          {Array.from({ length: 12 }, (_, i) => <circle cx="45" cy="14.8" r="4.4" transform={`rotate(${i * 30} 45 19.2)`} />)}
+        </g>
+      </svg>
+      <span>Clairvoyance</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import type { Face, Pillar } from "../utils/deckArt";
+
+  const deck = document.querySelector<HTMLElement>(".deck-box");
+  if (deck) {
+    try {
+      const { openDeck } = await import("../utils/deckBox3d");
+      const { pillars, cards } = deck.dataset;
+      await openDeck(deck, JSON.parse(pillars!) as Pillar[], JSON.parse(cards!) as Face[]);
+    } catch (error) {
+      // No WebGL, or it didn't load. The drawing can still open.
+      console.warn("The 3D deck couldn't start.", error);
+      deck.classList.add("is-flat");
+    }
+  }
+</script>
+
+<style>
+  /* How far the lid and its tongue lean from upright: 0 is straight up, -90deg
+     is flat toward you and -180deg hangs straight down. */
+  @property --lid {
+    syntax: "<angle>";
+    inherits: true;
+    initial-value: 0deg;
+  }
+  @property --tongue {
+    syntax: "<angle>";
+    inherits: true;
+    initial-value: 0deg;
+  }
+
+  .deck-box {
+    container-type: inline-size;
+    display: block;
+    width: 100%;
+    aspect-ratio: 100 / 148;
+    /* Only the box and cards react, not the space the cards pop into. */
+    pointer-events: none;
+
+    /* Opening: the lid lifts with the tongue still hanging, which draws it out
+       of the box, then the tongue unfolds. */
+    --lid: 12deg;
+    --tongue: -24deg;
+    transition:
+      --lid 0.45s cubic-bezier(0.5, 0, 0.3, 1),
+      --tongue 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s;
+  }
+
+  .scene {
+    /* The rest of the colors come from the 3D box. This is its sides and its inside, out of the light. */
+    --shaded: oklch(0.18 0.03 255);
+    --depth: 23cqw;
+    position: relative;
+    width: 90cqw;
+    height: 114cqw;
+    margin-inline: auto;
+    top: 38.6cqw;
+    transform-style: preserve-3d;
+    transform: perspective(800cqw) rotateX(-20deg) rotateY(-24deg) scale3d(0.891, 0.952, 0.9);
+  }
+
+  .panel,
+  .front,
+  .card {
+    position: absolute;
+    pointer-events: auto;
+  }
+
+  .panel {
+    background: var(--shaded);
+    border: 1.35px solid var(--line);
+  }
+
+  .back {
+    inset: 0;
+    transform: translateZ(calc(var(--depth) / -2));
+    box-shadow: 0 1.3rem 2rem oklch(0.25 0.06 255 / 0.45);
+  }
+
+  .side {
+    top: 0;
+    width: var(--depth);
+    height: 100%;
+    border-inline: 0;
+  }
+  .left {
+    left: calc(var(--depth) / -2);
+    transform: rotateY(-90deg);
+  }
+  .right {
+    right: calc(var(--depth) / -2);
+    transform: rotateY(90deg);
+  }
+
+  .front {
+    inset: 0;
+    transform: translateZ(calc(var(--depth) / 2));
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  /* Hinged along their bottom edges: the lid to the back of the box, the tongue
+     to the lid. Each has an inside (::before) and an outside (::after). */
+  .flap {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: 100%;
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1.35px solid var(--line);
+      border-radius: inherit;
+      backface-visibility: hidden;
+    }
+    &::before {
+      background: var(--shaded);
+    }
+    &::after {
+      background: var(--lit-edge);
+      transform: rotateY(180deg);
+    }
+  }
+
+  .lid {
+    /* A little short, so the tongue comes down just inside the front. */
+    height: calc(var(--depth) - 1cqw);
+    transform: translateZ(calc(var(--depth) / -2)) rotateX(var(--lid));
+  }
+
+  .tongue {
+    left: 1.5cqw;
+    width: calc(100% - 3cqw);
+    height: 19cqw;
+    border-radius: 11cqw 11cqw 0 0;
+    transform: rotateX(calc(var(--tongue) - var(--lid)));
+
+    /* Leaning forward, it catches more light than the lid, which shows the fold. */
+    &::before {
+      background: oklch(0.29 0.04 255);
+    }
+  }
+
+  .card {
+    --lit: 1;
+    top: -27cqw;
+    /* Nearly as wide as the box. The part that's always hidden is cut off, or
+       its corners would come through the sides when the cards fan. */
+    left: 7cqw;
+    width: 76cqw;
+    clip-path: inset(0 0 calc(100% - 62cqw) 0);
+    transform-origin: 50% 62cqw;
+    transform: translateY(calc(var(--i) * 1.5cqw - 5cqw)) translateZ(calc((var(--i) - 2) * 1.6cqw)) rotate(calc(var(--from-middle) * 2.7deg));
+    transition: transform 0.6s var(--ease) calc(0.38s + var(--i) * 35ms);
+  }
+
+  /* Closing: the cards drop in, the tongue folds down, and the lid follows it. */
+  @media (hover: hover) {
+    .deck-box:not(:hover, :focus-visible) {
+      --lid: -90deg;
+      --tongue: -180deg;
+      transition:
+        --tongue 0.35s cubic-bezier(0.5, 0, 0.5, 1) 0.2s,
+        --lid 0.35s cubic-bezier(0.5, 0, 0.3, 1) 0.46s;
+
+      & .card {
+        transform: translateY(32cqw) translateZ(calc((var(--i) - 2) * 1.6cqw));
+        transition: transform 0.26s cubic-bezier(0.4, 0, 0.8, 0.6);
+      }
+    }
+  }
+
+  /* Sealed. */
+  .deck-box:not(.is-flat) {
+    --lid: -90deg;
+    --tongue: -180deg;
+    transition: none;
+
+    & .card {
+      display: none;
+    }
+    & .lid::after {
+      background: linear-gradient(90deg, transparent 34.5%, var(--paper) 0 65.5%, transparent 0) var(--lit-edge);
+    }
+  }
+  .is-flat .seal {
+    display: none;
+  }
+  .seal {
+    stroke-width: 0.5px;
+    color: var(--ink);
+
+    & path {
+      fill: var(--paper);
+    }
+    & circle {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 0.3;
+    }
+  }
+
+  .is-3d {
+    position: relative;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+
+    & .scene {
+      display: none;
+    }
+    & :global(canvas) {
+      position: absolute;
+      max-width: none;
+      pointer-events: none;
+    }
+  }
+  .is-held {
+    cursor: grabbing;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .cover {
+    fill: var(--stock);
+    stroke: var(--line);
+  }
+
+  .frame {
+    opacity: 0.32;
+  }
+
+  .symbol {
+    stroke: var(--fill);
+  }
+
+  span {
+    position: absolute;
+    top: 44%;
+    inset-inline: 0;
+    font-size: 11.5cqw;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .deck-box,
+    .deck-box .card {
+      transition: none !important;
+    }
+  }
+</style>
