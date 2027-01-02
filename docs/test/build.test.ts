@@ -1,6 +1,6 @@
 // Checks the built site in dist/ (run `npm run build` first): the machine-
 // readable signals agents look for, and the Markdown twins that the edge
-// Worker (edge/worker.js) serves for content negotiation.
+// Worker (edge/worker.ts) serves for content negotiation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,6 +9,8 @@ import crypto from "node:crypto";
 import matter from "gray-matter";
 import { execFileSync } from "node:child_process";
 import { handle, negotiate } from "../edge/worker.ts";
+import { QUESTIONS } from "../src/utils/skillChooser.ts";
+import { SKILL_ICONS } from "../src/utils/skillIcons.ts";
 import { registerWebMcpTools, type ModelContext } from "../src/utils/webmcp.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -72,8 +74,8 @@ function sha256(bytes: Buffer): string {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
-function lastCommitDate(file: string): string {
-  return execFileSync("git", ["log", "-1", "--format=%aI", "--", file], {
+function lastCommitDate(...paths: string[]): string {
+  return execFileSync("git", ["log", "-1", "--format=%aI", "--", ...paths], {
     encoding: "utf-8",
   }).trim();
 }
@@ -99,6 +101,12 @@ interface DiscoveryIndex {
 
 function discoveryIndex(): DiscoveryIndex {
   return JSON.parse(read(".well-known/agent-skills/index.json"));
+}
+
+function htmlPages(): string[] {
+  return fs
+    .readdirSync(DIST, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith("index.html"));
 }
 
 function canonicalOf(html: string): string | undefined {
@@ -166,7 +174,7 @@ test("homepage has SoftwareApplication JSON-LD describing the project", () => {
 
 // ── Trust pages ────────────────────────────────────────────────────
 
-for (const page of ["about", "contact", "privacy"]) {
+for (const page of ["about", "aposd", "contact", "privacy"]) {
   test(`/${page} has at least 500 characters of content and a canonical URL`, () => {
     const html = read(`${page}/index.html`);
     assert.ok(
@@ -186,14 +194,14 @@ test("/contact gives a way to reach the maintainer", () => {
   assert.match(html, /href="mailto:esp@clairvoyance\.fyi"/);
 });
 
-test("site footers link to About, Contact and Privacy", () => {
+test("site footers link to About, the book, Contact and Privacy", () => {
   for (const file of [
     "index.html",
     "skills/index.html",
     "skills/deep-modules/index.html",
   ]) {
     const html = read(file);
-    for (const href of ["/about", "/contact", "/privacy"]) {
+    for (const href of ["/about", "/aposd", "/contact", "/privacy"]) {
       assert.ok(html.includes(`href="${href}"`), `${file} links ${href}`);
     }
   }
@@ -228,6 +236,17 @@ test("every skill page has a Markdown twin with the skill's body", () => {
   }
 });
 
+test("code in a skill shows up on its page exactly as written", () => {
+  for (const slug of skillSlugs) {
+    const source = fs.readFileSync(path.join(SKILLS_DIR, slug, "SKILL.md"), "utf-8");
+    const html = read(`skills/${slug}/index.html`);
+    for (const [, code] of source.matchAll(/`([^`\n]*<[^`\n]*)`/g)) {
+      const escaped = code.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      assert.ok(html.includes(`<code>${escaped}</code>`), `${slug}: ${code}`);
+    }
+  }
+});
+
 test("the skills index has a Markdown twin listing every skill", () => {
   const md = frontmatter(read("skills.md")).body;
   assert.match(md, /^# /);
@@ -235,7 +254,7 @@ test("the skills index has a Markdown twin listing every skill", () => {
     assert.ok(md.includes(`${SITE}/skills/${slug}`), slug);
 });
 
-for (const page of ["about", "contact", "privacy"]) {
+for (const page of ["about", "aposd", "contact", "privacy"]) {
   test(`/${page} has a Markdown twin carrying the same headings as the HTML`, () => {
     const md = read(`${page}.md`);
     const html = read(`${page}/index.html`);
@@ -245,7 +264,7 @@ for (const page of ["about", "contact", "privacy"]) {
     const htmlHeadings = [
       ...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g),
     ].map((m) => visibleText(m[1]));
-    assert.ok(mdHeadings.length >= 3, page);
+    assert.ok(mdHeadings.length >= 2, page);
     assert.deepEqual(mdHeadings, htmlHeadings);
   });
 }
@@ -255,6 +274,7 @@ test("every Markdown twin opens with title, description and canonical frontmatte
     ["index.md", `${SITE}/`],
     ["skills.md", `${SITE}/skills`],
     ["about.md", `${SITE}/about`],
+    ["aposd.md", `${SITE}/aposd`],
     ["contact.md", `${SITE}/contact`],
     ["privacy.md", `${SITE}/privacy`],
     ...skillSlugs.map((s) => [`skills/${s}.md`, `${SITE}/skills/${s}`]),
@@ -277,10 +297,7 @@ test("skill twins carry the skill's last commit date", () => {
 });
 
 test("every HTML page in the build has a Markdown twin", () => {
-  const pages = fs
-    .readdirSync(DIST, { recursive: true, encoding: "utf8" })
-    .filter((f) => f.endsWith("index.html"))
-    .map((f) => "/" + f.replace(/index\.html$/, ""));
+  const pages = htmlPages().map((f) => "/" + f.replace(/index\.html$/, ""));
   assert.ok(pages.length > 5);
   for (const page of pages) {
     const twin = (page.replace(/\/$/, "") || "/index") + ".md";
@@ -310,13 +327,44 @@ test("every clairvoyance.fyi link in llms.txt resolves in the build", () => {
   }
 });
 
-test("skill pages advertise their on-site Markdown twin", () => {
+test("every page with a canonical URL advertises its Markdown twin", () => {
+  for (const file of htmlPages()) {
+    const html = read(file);
+    const canonical = canonicalOf(html);
+    if (!canonical) continue;
+    const twin = canonical === `${SITE}/` ? `${SITE}/index.md` : `${canonical}.md`;
+    assert.match(html, new RegExp(`<link rel="alternate" type="text/markdown" href="${RegExp.escape(twin)}"`), file);
+  }
+});
+
+test("skills published outside the plugin need neither its arguments nor its folder", () => {
+  const copies = Object.fromEntries(
+    skillSlugs.flatMap((slug) => [
+      [`${slug}.md`, read(`skills/${slug}.md`)],
+      [`${slug} page`, read(`skills/${slug}/index.html`)],
+    ]),
+  );
+  for (const [name, text] of Object.entries({ ...copies, "llms-full.txt": read("llms-full.txt") })) {
+    assert.ok(!text.includes("$ARGUMENTS"), name);
+    assert.ok(!text.includes("](references/"), name);
+  }
+});
+
+test("skill pages only link to files that exist", () => {
   for (const slug of skillSlugs) {
     const html = read(`skills/${slug}/index.html`);
-    const href = html.match(
-      /<link rel="alternate" type="text\/markdown" href="([^"]+)"/,
-    )?.[1];
-    assert.equal(href, `${SITE}/skills/${slug}.md`, slug);
+    for (const [, file] of html.matchAll(/blob\/main\/(skills\/[^"#]+)"/g))
+      assert.ok(fs.existsSync(path.join(SKILLS_DIR, "..", file)), `${slug}: ${file}`);
+  }
+});
+
+test("every skill has a drawing, a row in the README and a way to it through the quiz", () => {
+  const readme = fs.readFileSync(path.join(ROOT, "..", "README.md"), "utf-8");
+  const answers = Object.values(QUESTIONS).flatMap(({ options }) => options);
+  for (const slug of skillSlugs) {
+    assert.ok(SKILL_ICONS[slug], `${slug} has a drawing`);
+    assert.ok(readme.includes(`\n| \`${slug}\` |`), `${slug} is in the README`);
+    assert.ok(answers.some((a) => "result" in a && (a.result === slug || a.also === slug)), `the quiz leads to ${slug}`);
   }
 });
 
@@ -403,23 +451,16 @@ test("/install lists every skill with its pillar and a link to its page", () => 
     assert.ok(html.includes(`href="/skills/${slug}"`), slug);
 });
 
-test("the homepage hero links agent chips into /install", () => {
-  const home = read("index.html");
-  const install = read("install/index.html");
-  const chips = [...home.matchAll(/href="\/install#([a-z0-9-]+)"/g)].map(
-    (m) => m[1],
+test("the setup prompt button shows every agent logo", () => {
+  const logos = fs.readdirSync(path.join(ROOT, "src/assets/agents"));
+  const button = read("index.html").match(
+    /<button[^>]*agent-setup-btn[\s\S]*?<\/button>/,
+  )![0];
+  // Three show at a time, and the first three repeat to close the loop.
+  assert.equal(
+    [...button.matchAll(/<svg[^>]*agent-logo/g)].length,
+    logos.length + 3,
   );
-  assert.deepEqual(chips, [
-    "claude-code",
-    "codex",
-    "cursor",
-    "opencode",
-    "antigravity",
-    "skillssh",
-  ]);
-  for (const id of chips) assert.match(install, new RegExp(`id="${id}"`), id);
-  assert.ok(home.includes('href="/install"'), "More… chip");
-  assert.ok(!home.includes("install-box"), "old install box removed");
 });
 
 test("agent chips show a logo for every agent that has one", () => {
@@ -428,22 +469,11 @@ test("agent chips show a logo for every agent that has one", () => {
     .map((f) => f.replace(/\.svg$/, ""));
   assert.ok(logos.length >= 6);
   const install = read("install/index.html");
-  const home = read("index.html");
   const chip = (html: string, href: string) =>
     html.match(new RegExp(`<a href="${href}"[^>]*>([\\s\\S]*?)</a>`))?.[1] ??
     "";
   for (const id of [...logos, "skillssh", "llmstxt"]) {
     assert.match(chip(install, `#${id}`), /<svg/, `/install chip ${id}`);
-  }
-  for (const id of [
-    "claude-code",
-    "codex",
-    "cursor",
-    "opencode",
-    "antigravity",
-    "skillssh",
-  ]) {
-    assert.match(chip(home, `/install#${id}`), /<svg/, `hero chip ${id}`);
   }
 });
 
@@ -475,9 +505,14 @@ test("agent-setup.md tells the agent to run the install itself, per platform", (
   assert.match(md, /run(ning)? the commands yourself/i);
   assert.match(md, /^## Updating$/m);
   assert.ok(
-    md.includes("/plugin update clairvoyance"),
-    "update commands included",
+    md.includes("`claude plugin update clairvoyance`"),
+    "update commands included, as ones an agent can run",
   );
+  assert.ok(
+    md.includes("npx -y skills add codybrom/clairvoyance --skill '*' --yes --global"),
+    "skills.sh doesn't stop to ask questions",
+  );
+  assert.ok(md.includes("npx -y skills update --source codybrom/clairvoyance --yes --global"));
   for (const { name } of installPlatforms()) {
     assert.match(
       md,
@@ -993,9 +1028,12 @@ test("server.json is ready for the MCP Registry and matches the server card", ()
 
 test("llms.txt says when to use Clairvoyance, and when not to", () => {
   const llms = read("llms.txt");
-  const section = llms.slice(llms.indexOf("## When to use Clairvoyance"));
+  const start = llms.indexOf("## When to use Clairvoyance");
+  const section = llms.slice(start, llms.indexOf("\n## ", start + 1));
   assert.ok(llms.includes("## When to use Clairvoyance"));
   assert.ok((section.match(/^- /gm) ?? []).length >= 5, "names concrete jobs");
+  const named = [...section.matchAll(/^- .*\(([^)]+)\)$/gm)].flatMap((m) => m[1].split(", "));
+  assert.deepEqual(named.sort(), [...skillSlugs].sort(), "every skill has a job");
   assert.match(section, /Not for/i);
   assert.ok(
     llms.includes(`(${SITE}/skills/llms.txt)`) &&
@@ -1087,7 +1125,10 @@ test("every sitemap entry has a lastmod, and skill pages use the skill's commit 
   const install = entries.find(([, loc]) => loc === `${SITE}/install`);
   assert.equal(
     new Date(install![2]).getTime(),
-    new Date(lastCommitDate(path.join(ROOT, "..", "README.md"))).getTime(),
+    // The page is the README's install steps, plus a list of the skills.
+    new Date(
+      lastCommitDate(path.join(ROOT, "..", "README.md"), SKILLS_DIR, path.join(ROOT, "src/pages/install.astro")),
+    ).getTime(),
   );
   for (const slug of skillSlugs) {
     const entry = entries.find(([, loc]) => loc === `${SITE}/skills/${slug}`);
@@ -1292,6 +1333,7 @@ test("the Worker serves dist/index.html for the homepage when HTML is requested"
 test("the Worker serves Markdown twins for every page in the build", async () => {
   const pages = [
     "/about",
+    "/aposd",
     "/contact",
     "/privacy",
     "/install",
@@ -1321,4 +1363,49 @@ test("the Worker answers unknown paths with a Markdown 404", async () => {
   assert.equal(res.status, 404);
   assert.equal(res.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.ok((await res.text()).includes(`${SITE}/llms.txt`));
+});
+
+test("the portrait never appears without its credit and license", () => {
+  const pages = skillSlugs.map((slug) => read(`skills/${slug}/index.html`));
+  const count = (html: string, text: string) => html.split(text).length - 1;
+  const uses = pages.map((html) => count(html, 'src="/images/john-ousterhout.webp"'));
+  assert.ok(uses.some((n) => n > 0), "no page shows the portrait");
+  pages.forEach((html, i) => {
+    for (const required of [
+      '<a href="https://www.facesofopensource.com/john-ousterhout/">Faces of Open Source / Peter Adams</a>',
+      '<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/"',
+    ])
+      assert.equal(count(html, required), uses[i], `${skillSlugs[i]}: ${required}`);
+  });
+  assert.ok(read("images/john-ousterhout-LICENSE.txt").includes("Peter Adams"));
+});
+
+test("the Worker passes on a fresh or failed Markdown twin instead of sending HTML", async () => {
+  for (const status of [304, 503]) {
+    const req = new Request(`${SITE}/about`, { headers: { Accept: "text/markdown" } });
+    const res = await negotiate(req, async ({ url }) =>
+      url.endsWith(".md") ? new Response(null, { status }) : new Response("<html>"),
+    );
+    assert.equal(res.status, status);
+  }
+});
+
+test("the MCP server answers in JSON-RPC even when the site behind it is down", async () => {
+  const post = (body: object, origin: typeof pagesOrigin) =>
+    handle(new Request(MCP_URL, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 7, ...body }) }), origin);
+  const { error: logged } = console;
+  console.error = () => {};
+  const down = await (await post({ method: "tools/list" }, async () => new Response("", { status: 503 }))).json();
+  console.error = logged;
+  assert.equal(down.id, 7);
+  assert.equal(down.error.code, -32603);
+  const noParams = await (await post({ method: "initialize", params: null }, pagesOrigin)).json();
+  assert.ok(noParams.result.serverInfo);
+});
+
+test("WebMCP checks arguments before they reach a URL", async () => {
+  const tool = (await loadWebMcp()).find((t) => t.name === "fetch-reference")!;
+  const result = await tool.execute({ skill: "red-flags" });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /Missing required argument: file/);
 });

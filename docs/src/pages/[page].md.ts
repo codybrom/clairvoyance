@@ -4,7 +4,8 @@ import {
   infoPageMarkdown,
   type InfoPage,
 } from "../utils/info-pages";
-import { DEFAULT_DESCRIPTION, SITE_URL, markdownResponse } from "../utils/site";
+import { markdownResponse } from "../utils/markdown";
+import { DEFAULT_DESCRIPTION, SITE_URL } from "../utils/site";
 
 export const getStaticPaths: GetStaticPaths = () =>
   getInfoPages().map((page) => ({
@@ -19,6 +20,7 @@ export const GET: APIRoute = ({ props }) => {
       title: page.title,
       description: page.description ?? DEFAULT_DESCRIPTION,
       canonical: `${SITE_URL}/${page.slug}`,
+      lastUpdated: page.updated,
     },
     infoPageMarkdown(page),
   );

@@ -4,7 +4,7 @@
 
 <h1 align="center">Clairvoyance</h1>
 
-AI agents can write working code, but they don't stop to consider effective design unless asked. Clairvoyance is a set of skills inspired by John Ousterhout's [*A Philosophy of Software Design*](https://web.stanford.edu/~ouster/cgi-bin/aposd.php). Each skill gives your agent **extrasensory perspective** around software design, with concrete tests to see ahead of obstacles during implementation and review.
+AI agents can write working code, but they don't stop to consider effective design unless asked. Clairvoyance is a set of skills inspired by John Ousterhout's [*A Philosophy of Software Design*](https://clairvoyance.fyi/aposd). Each skill gives your agent **extrasensory perspective** around software design, with concrete tests to see ahead of obstacles during implementation and review.
 
 ## How It Works
 
@@ -44,7 +44,7 @@ codex plugin marketplace add codybrom/clairvoyance
 codex plugin add clairvoyance@clairvoyance
 ```
 
-Older Codex versions only get the 16 skills, via a manual symlink — see [.codex/INSTALL.md](.codex/INSTALL.md) for that fallback and full troubleshooting.
+Older Codex versions only get the skills, via a manual symlink — see [.codex/INSTALL.md](.codex/INSTALL.md) for that fallback and full troubleshooting.
 
 ### Cursor
 
@@ -54,7 +54,7 @@ Cursor doesn't yet have a one-line "install from a GitHub URL" flow for unlisted
 git clone https://github.com/codybrom/clairvoyance.git ~/.cursor/plugins/local/clairvoyance
 ```
 
-Then check the **Customize** panel in the sidebar to confirm Clairvoyance and its 16 skills are listed.
+Then check the **Customize** panel in the sidebar to confirm Clairvoyance and its skills are listed.
 
 ### OpenCode
 
@@ -172,10 +172,10 @@ It's listed in the official MCP Registry as [`fyi.clairvoyance/mcp`](https://reg
 
 ## Attribution
 
-These skills are adapted in part from the teachings of
-[John Ousterhout](https://web.stanford.edu/~ouster/cgi-bin/home.php),
+These skills are inspired by the teachings of
+John Ousterhout,
 professor of computer science at Stanford University, and his book
-[*A Philosophy of Software Design*](https://web.stanford.edu/~ouster/cgi-bin/aposd.php). This project is not affiliated with, endorsed by, or sponsored by John Ousterhout, Stanford University, or the publishers of *A Philosophy of Software Design*.
+[*A Philosophy of Software Design*](https://clairvoyance.fyi/aposd). This project is not affiliated with, endorsed by, or sponsored by John Ousterhout, Stanford University, or Yaknyam Press.
 
 **If you find these skills useful, you should really buy and read the book.** The skills in this repo are by no means a substitute for reading it. It is the definitive treatment of these ideas and an enjoyable read for any dev.  Available from [Amazon](https://www.amazon.com/dp/173210221X) (no affiliate link). Also available in [German](https://www.oreilly.com/library/view/prinzipien-des-softwaredesigns/9781098130053/) (O'Reilly, 2021) and [Chinese](https://item.jd.com/14328323.html) (Posts and Telecommunications Press, 2024).
 
@@ -196,7 +196,7 @@ To contribute:
 ## Updating
 
 - **Claude Code:** `/plugin update clairvoyance`
-- **skills.sh:** `npx skills update codybrom/clairvoyance`
+- **skills.sh:** `npx skills update --source codybrom/clairvoyance`
 - **Codex:** `codex plugin marketplace upgrade clairvoyance && codex plugin add clairvoyance@clairvoyance`
 - **Cursor:** `cd ~/.cursor/plugins/local/clairvoyance && git pull`, then restart
 - **OpenCode:** doesn't auto-refresh on restart unless you pinned a tag — see [.opencode/INSTALL.md](.opencode/INSTALL.md#updating)

@@ -18,19 +18,20 @@ import {
   type Agent,
   type Skill,
 } from "./skills";
+import { fillArguments } from "./markdown";
 import { REPO_URL, SITE_URL } from "./site";
 
 export const MCP_URL = `${SITE_URL}/mcp`;
+
+/** The server's entry in the official MCP Registry (published from server.json). */
+export const MCP_REGISTRY_URL =
+  "https://registry.modelcontextprotocol.io/v0.1/servers/fyi.clairvoyance%2Fmcp/versions/latest";
 
 /**
  * The MCP server's identity, shared by its live serverInfo (via /tools.json),
  * its server card, the ARD / AI Catalog entry and the registry's server.json,
  * so none of them can contradict the others.
  */
-/** The server's entry in the official MCP Registry (published from server.json). */
-export const MCP_REGISTRY_URL =
-  "https://registry.modelcontextprotocol.io/v0.1/servers/fyi.clairvoyance%2Fmcp/versions/latest";
-
 export const MCP_SERVER = {
   name: "fyi.clairvoyance/mcp",
   title: "Clairvoyance",
@@ -41,18 +42,51 @@ export const MCP_SERVER = {
 };
 const MCP_NAME = "clairvoyance";
 
-/** One-click and CLI ways to add the MCP server, in each client's own format. */
-export const MCP_INSTALL = {
-  vscode: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: MCP_NAME, type: "http", url: MCP_URL }))}`,
-  cursor: `cursor://anysphere.cursor-deeplink/mcp/install?name=${MCP_NAME}&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP_URL })))}`,
-  claudeCode: `claude mcp add --transport http ${MCP_NAME} ${MCP_URL}`,
-  codex: `codex mcp add ${MCP_NAME} --url ${MCP_URL}`,
-  vscodeCli: `code --add-mcp '${JSON.stringify({ name: MCP_NAME, type: "http", url: MCP_URL })}'`,
-  cursorConfig: `"${MCP_NAME}": { "url": "${MCP_URL}" }`,
-};
+const entry = JSON.stringify({ name: MCP_NAME, type: "http", url: MCP_URL });
+
+export interface McpClient {
+  id: string;
+  name: string;
+  /** Adds the server in one click. */
+  link?: string;
+  /** Adds it from a shell. */
+  command?: string;
+  /** What to add to its config `file`, without either. */
+  config?: { entry: string; key: string; file: string };
+}
+
+/** How to add the MCP server to each client, in its own format. */
+export const MCP_CLIENTS: McpClient[] = [
+  {
+    id: "vscode",
+    name: "VS Code",
+    link: `vscode:mcp/install?${encodeURIComponent(entry)}`,
+    command: `code --add-mcp '${entry}'`,
+  },
+  {
+    id: "cursor",
+    name: "Cursor",
+    link: `cursor://anysphere.cursor-deeplink/mcp/install?name=${MCP_NAME}&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP_URL })))}`,
+    config: { entry: `"${MCP_NAME}": { "url": "${MCP_URL}" }`, key: '"mcpServers"', file: "~/.cursor/mcp.json" },
+  },
+  { id: "claude-code", name: "Claude Code", command: `claude mcp add --transport http ${MCP_NAME} ${MCP_URL}` },
+  { id: "codex", name: "Codex", command: `codex mcp add ${MCP_NAME} --url ${MCP_URL}` },
+];
+
+/** That as a Markdown list. An agent can't click, so it gets no links. */
+export function mcpClientList({ links }: { links: boolean }): string[] {
+  return MCP_CLIENTS.map(({ name, link, command, config }) => {
+    const ways = [
+      links && link && `[Add to ${name}](${link})`,
+      command && `\`${command}\``,
+      config && `add \`${config.entry}\` under \`${config.key}\` in \`${config.file}\``,
+    ].filter(Boolean);
+    return `- ${name}: ${ways.join(", or ")}`;
+  });
+}
 
 export const MCP_SUMMARY =
-  "The MCP server gives any MCP client the same skills as the plugin, with no sign-in. Each skill is a tool with the same name and description it has in the plugin, and clients that support MCP prompts also offer each skill as a slash command.";
+  "Use every Clairvoyance skill from any MCP client with no sign-in. Each one is a tool and also a slash command in clients that support prompts.";
 
 // Prose for the /mcp page and its Markdown twin, written once for both.
 export const MCP_PAGE = {
@@ -72,10 +106,7 @@ export function mcpInstallMarkdown(): string[] {
     "",
     `${MCP_SUMMARY} The server is at ${MCP_URL} (Streamable HTTP). Supporting files load through its \`fetch-reference\` tool.`,
     "",
-    `- VS Code: [Add to VS Code](${MCP_INSTALL.vscode})`,
-    `- Cursor: [Add to Cursor](${MCP_INSTALL.cursor})`,
-    `- Claude Code: \`${MCP_INSTALL.claudeCode}\``,
-    `- Codex: \`${MCP_INSTALL.codex}\``,
+    ...mcpClientList({ links: true }),
     `- Any other client: add \`${MCP_URL}\` as a remote (HTTP) MCP server.`,
   ];
 }
@@ -179,15 +210,7 @@ function skillToolPath(skill: Skill): string {
  * brief for any agent it dispatches, which the caller runs as its own subagent.
  */
 export function skillToolMarkdown(skill: Skill): string {
-  // Skills say "When invoked with $ARGUMENTS, …", which Claude Code fills on
-  // the user's machine. Tools take no input, so name the kind of argument
-  // instead ("When invoked with a file or module path, …") and let the agent
-  // match it against the request it already has.
-  const parts = [
-    skill.content
-      .trim()
-      .replaceAll("$ARGUMENTS", `a ${skill.argumentHint ?? "target"}`),
-  ];
+  const parts = [fillArguments(skill)];
 
   if (skill.references.length > 0) {
     parts.push(
@@ -299,10 +322,7 @@ export function mcpPageMarkdown(): string[] {
     "",
     "## Add it to your client",
     "",
-    `- VS Code: [Add to VS Code](${MCP_INSTALL.vscode}), or \`${MCP_INSTALL.vscodeCli}\``,
-    `- Cursor: [Add to Cursor](${MCP_INSTALL.cursor}), or add \`${MCP_INSTALL.cursorConfig}\` under \`"mcpServers"\` in \`~/.cursor/mcp.json\``,
-    `- Claude Code: \`${MCP_INSTALL.claudeCode}\``,
-    `- Codex: \`${MCP_INSTALL.codex}\``,
+    ...mcpClientList({ links: true }),
     `- Any other client: add ${MCP_URL} as a remote (HTTP) MCP server.`,
     "",
     "## Tools",

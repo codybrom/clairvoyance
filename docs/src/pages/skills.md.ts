@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { SITE_URL, markdownResponse, skillCatalog } from "../utils/site";
+import { SKILL_CHOOSER, markdownResponse, skillCatalog } from "../utils/markdown";
+import { SITE_URL } from "../utils/site";
 
 // /skills as Markdown, served by the edge Worker for `Accept: text/markdown`.
 export const GET: APIRoute = () =>
@@ -16,6 +17,8 @@ export const GET: APIRoute = () =>
       "Clairvoyance software design skills for AI coding agents, organized by pillar.",
       "",
       ...skillCatalog(2),
+      ...SKILL_CHOOSER,
+      "",
       `Every skill in one file: ${SITE_URL}/llms-full.txt`,
       "",
     ],

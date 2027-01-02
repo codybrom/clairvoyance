@@ -1,6 +1,7 @@
 ---
+import DeckBox from "../components/DeckBox.astro";
 import Layout from "../layouts/Layout.astro";
-import CrystalBall from "../assets/crystal-ball.svg";
+import Grimoire from "../components/Grimoire.astro";
 import { getInfoPages, type InfoPage } from "../utils/info-pages";
 import { SITE_URL } from "../utils/site";
 
@@ -9,6 +10,7 @@ export function getStaticPaths() {
 }
 
 const { page } = Astro.props as { page: InfoPage };
+const Picture = { about: DeckBox, aposd: Grimoire }[page.slug];
 ---
 
 <Layout
@@ -16,14 +18,8 @@ const { page } = Astro.props as { page: InfoPage };
   description={page.description}
   canonical={`${SITE_URL}/${page.slug}`}
 >
-  <article class="info-page">
-    <nav class="info-nav">
-      <a href="/" class="brand-link">
-        <CrystalBall width="20" height="20" />
-        <span>Clairvoyance</span>
-      </a>
-    </nav>
-
+  <article class="info-page wrap">
+    {Picture && <div class="picture"><Picture /></div>}
     <h1>{page.title}</h1>
     {page.updated && <p class="updated">Last updated: {page.updated}</p>}
 
@@ -33,89 +29,100 @@ const { page } = Astro.props as { page: InfoPage };
 
 <style>
   .info-page {
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 2rem clamp(1.5rem, 5vw, 3rem) 4rem;
-    background: oklch(0.17 0.05 290);
-    border-left: 1px solid oklch(1 0 0 / 0.03);
-    border-right: 1px solid oklch(1 0 0 / 0.03);
-    min-height: 100vh;
-  }
+    --above: clamp(1.5rem, 4vw, 3.5rem);
+    padding-top: var(--above);
 
-  .info-nav {
-    display: flex;
-    align-items: center;
-    padding: 1.5rem 0 2.5rem;
-    border-bottom: 1px solid oklch(1 0 0 / 0.06);
-    margin-bottom: 2.5rem;
-  }
-
-  .brand-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    border-bottom: none;
-    color: var(--text);
-    transition: opacity 0.2s;
-
-    & :global(svg) {
-      width: 36px;
-      height: 36px;
-      filter: drop-shadow(0 0 12px oklch(0.75 0.12 75 / 0.3));
+    & > :global(*) {
+      max-width: 42rem;
     }
 
-    & span {
-      font-family: var(--font-display);
-      font-size: 1.7rem;
+    & .picture {
+      /* Centered in what the text leaves free. It sticks where it starts and
+         fits between the header (4rem) and the footer (6.6rem), so it holds
+         still however far you scroll. */
+      --free: calc(100% - 42rem);
+      --top: calc(4rem + var(--above));
+      --size: min(25rem, var(--free) - 3.5rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
+      float: right;
+      position: sticky;
+      top: var(--top);
+      width: var(--size);
+      margin-inline: calc((var(--free) - var(--size)) / 2);
+      /* Into the space before the footer. */
+      margin-bottom: calc(-1 * clamp(4rem, 9vw, 8rem));
+
+      /* --tall is its height for each unit of width. */
+      /* The deck, with room for the cards to fall out of it. */
+      &:has(:global(.deck-box)) {
+        --tall: 1.87;
+      }
+
+      /* The open book is wide and short, so it sits halfway down. It floats by
+         itself, so its shadow can stay put. */
+      &:has(:global(.book)) {
+        --tall: 0.88;
+        /* Not 100%, which would mean the height when it's used in `top`. */
+        --free: calc(min(100vw, var(--page)) - 2 * var(--gutter) - 42rem);
+        --size: min(38rem, var(--free) - 3rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
+        --drop: max(0rem, (100dvh - var(--top) - 7.5rem - var(--size) * var(--tall)) / 2);
+        top: calc(var(--top) + var(--drop));
+        margin-top: var(--drop);
+      }
+
+      @media (width <= 64rem) {
+        float: none;
+        position: static;
+        width: 7.5rem;
+        margin: 0.5rem 0 1.5rem;
+
+        &:has(:global(.deck-box)) {
+          margin-bottom: 2.75rem;
+        }
+        &:has(:global(.book)) {
+          width: 15rem;
+          margin: 1rem 0 3rem;
+        }
+      }
     }
 
-    &:hover {
-      opacity: 0.8;
+    & .updated {
+      margin-top: 0.75rem;
+      color: var(--muted);
     }
-  }
 
-  h1 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2rem, 5vw, 2.8rem);
-    margin-bottom: 0.5rem;
-  }
+    & h1 {
+      margin-bottom: 1.75rem;
 
-  .info-page .updated {
-    font-family: var(--font-code);
-    font-size: 0.75rem;
-    color: var(--text-dim);
-    letter-spacing: 0.03em;
-    margin-bottom: 2.5rem;
-  }
+      &:has(+ .updated) {
+        margin-bottom: 0;
+      }
+    }
 
-  .info-page :global(h2) {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 1.4rem;
-    margin-top: 2.5rem;
-    margin-bottom: 0.6rem;
-    color: var(--text);
-  }
+    & .updated + :global(*) {
+      margin-top: 1.75rem;
+    }
 
-  .info-page :global(p) {
-    font-weight: 300;
-    font-size: 1rem;
-    color: var(--text);
-    line-height: 1.75;
-    margin-bottom: 0.75rem;
-  }
+    & :global(h2) {
+      font-size: 1.625rem;
+      margin: 2.75rem 0 0.6rem;
+    }
 
-  .info-page :global(ul) {
-    padding-left: 1.25rem;
-    margin-bottom: 0.75rem;
-  }
+    & :global(p),
+    & :global(ul) {
+      margin-bottom: 1rem;
+      font-size: 1.125rem;
+    }
 
-  .info-page :global(li) {
-    font-weight: 300;
-    font-size: 1rem;
-    color: var(--text);
-    line-height: 1.75;
-    margin-bottom: 0.35rem;
+    & :global(ul) {
+      padding-left: 1.25rem;
+    }
+
+    & :global(li) {
+      margin-bottom: 0.4rem;
+    }
+
+    & :global(code) {
+      font-size: 0.92em;
+    }
   }
 </style>

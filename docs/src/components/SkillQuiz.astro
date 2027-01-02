@@ -1,0 +1,173 @@
+---
+// "Which skill do I need?": a few questions that end in a skill. Anything with
+// data-opens-quiz opens it, and so does a link to /skills#quiz.
+import Dialog from "./Dialog.astro";
+import PillarIcon from "./PillarIcon.astro";
+import { getAllSkills } from "../utils/skills";
+
+const skills = getAllSkills();
+---
+
+<Dialog class="quiz" id="quiz-dialog" aria-labelledby="quiz-title">
+  <h2 id="quiz-title">Which skill do I need?</h2>
+  <p class="quiz-intro">
+    Start with what bothers you. Answer a few questions and get a recommendation.
+  </p>
+  <div aria-live="polite">
+    <div id="quiz-question">
+      <h3></h3>
+      <div class="options"></div>
+    </div>
+    <div id="quiz-result" hidden>
+      <h3>Start with this one</h3>
+      {
+        skills.map((s) => (
+          <a class="result-card" data-skill={s.slug} href={`/skills/${s.slug}`} style={`--pillar-hue: ${s.pillarHue};`} hidden>
+            <span class="result-title">
+              <PillarIcon icon={s.pillarIcon} size={22} />
+              {s.title}
+            </span>
+            <span>{s.question}</span>
+          </a>
+        ))
+      }
+      <p class="also">
+        Then consider{" "}
+        {
+          skills.map((s) => (
+            <a data-skill={s.slug} href={`/skills/${s.slug}`} hidden>
+              {s.title}
+            </a>
+          ))
+        }
+      </p>
+    </div>
+    <button type="button" class="btn-quiet start-over" id="quiz-start-over">Start over</button>
+  </div>
+</Dialog>
+
+<script>
+  import { QUESTIONS, type QuestionId } from "../utils/skillChooser";
+
+  const dialog = document.querySelector<HTMLDialogElement>("#quiz-dialog")!;
+  const questionPart = dialog.querySelector<HTMLElement>("#quiz-question")!;
+  const resultPart = dialog.querySelector<HTMLElement>("#quiz-result")!;
+  const also = resultPart.querySelector<HTMLElement>(".also")!;
+  const startOver = dialog.querySelector<HTMLElement>("#quiz-start-over")!;
+
+  function ask(id: QuestionId) {
+    const { question, options } = QUESTIONS[id];
+    questionPart.hidden = false;
+    resultPart.hidden = true;
+    startOver.hidden = id === "start";
+    questionPart.querySelector("h3")!.textContent = question;
+    const buttons = options.map((answer) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "option-btn";
+      button.textContent = answer.label;
+      button.addEventListener("click", () => {
+        if ("next" in answer) ask(answer.next);
+        else recommend(answer.result, answer.also);
+      });
+      return button;
+    });
+    questionPart.querySelector(".options")!.replaceChildren(...buttons);
+    buttons[0].focus({ preventScroll: true });
+  }
+
+  function recommend(first: string, second?: string) {
+    questionPart.hidden = true;
+    resultPart.hidden = false;
+    startOver.hidden = false;
+    also.hidden = !second;
+    for (const link of also.querySelectorAll<HTMLElement>("a")) link.hidden = link.dataset.skill !== second;
+    for (const card of resultPart.querySelectorAll<HTMLElement>(".result-card")) {
+      card.hidden = card.dataset.skill !== first;
+      if (!card.hidden) card.focus({ preventScroll: true });
+    }
+  }
+
+  function open() {
+    dialog.showModal();
+    ask("start");
+  }
+
+  startOver.addEventListener("click", () => ask("start"));
+  document.querySelectorAll("[data-opens-quiz]").forEach((opener) => opener.addEventListener("click", open));
+  if (location.hash === "#quiz") open();
+</script>
+
+<style>
+  .quiz {
+    width: min(36rem, calc(100vw - 2rem));
+    border-color: var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 2.5rem 5rem -1.5rem oklch(0.25 0.03 230 / 0.5);
+
+    & h2 {
+      font-size: 1.875rem;
+      padding-right: 3rem;
+    }
+
+    & h3 {
+      font-size: 1.25rem;
+      letter-spacing: -0.015em;
+      margin: 1.5rem 0 0.9rem;
+    }
+  }
+
+  .quiz-intro {
+    margin-top: 0.5rem;
+    color: var(--muted);
+  }
+
+  .options :global(.option-btn) {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 1rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: 400 1.0625rem/1.4 var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s;
+
+    &:hover {
+      border-color: var(--ink);
+    }
+  }
+
+  .result-card {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.25rem;
+    border: 1.5px solid;
+    border-radius: 10px;
+    color: var(--on-fill);
+    background: var(--fill);
+    text-decoration: none;
+  }
+
+  .result-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .also {
+    margin-top: 1rem;
+  }
+
+  .start-over {
+    margin-top: 1.25rem;
+  }
+</style>

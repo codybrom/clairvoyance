@@ -1,0 +1,128 @@
+---
+// The face of a pillar's card: its name in the corner, where a playing card has
+// its number, and its engraved symbol in the middle. It fills its container and
+// takes its color from --pillar-hue: a soft tint until an ancestor lights it by
+// setting --lit to 1.
+import { HIDDEN_LINES, LIT_GROWTH, SYMBOLS } from "../utils/symbols";
+
+interface Props {
+  icon: string;
+  name: string;
+}
+
+const { icon, name } = Astro.props;
+const cropped = icon === "Plus";
+// A page can show the same card twice, and ids have to differ.
+const cropId = `outline-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<span class="face">
+  <span class="name">{name}</span>
+  <svg viewBox="0 0 100 100" data-symbol={icon} style={`--growth:${LIT_GROWTH}`} aria-hidden="true">
+    {/* The outline crops what's inside it. */}
+    {cropped && <clipPath id={cropId}><path d={SYMBOLS[icon][0]} /></clipPath>}
+    <path d={SYMBOLS[icon][0]} style="--i:0" />
+    <g clip-path={cropped ? `url(#${cropId})` : undefined}>
+      {SYMBOLS[icon].slice(1).map((d, i) => <path d={d} style={`--i:${i + 1}`} />)}
+      {HIDDEN_LINES[icon]?.map((d) => <path class="hidden-line" d={d} />)}
+    </g>
+  </svg>
+</span>
+
+<script>
+  import { playSymbol, stopSymbol } from "../utils/symbolMotion";
+
+  document.querySelectorAll<HTMLElement>(".face").forEach((face) => {
+    const symbol = face.querySelector<SVGElement>("svg[data-symbol]")!;
+    // A touch also "enters"; PillarDeck plays its own version for that.
+    face.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "touch") playSymbol(symbol);
+    });
+    face.addEventListener("pointerleave", () => stopSymbol(symbol));
+
+    const link = face.closest("a");
+    link?.addEventListener("focus", () => {
+      if (link.matches(":focus-visible")) playSymbol(symbol);
+    });
+    link?.addEventListener("blur", () => stopSymbol(symbol));
+  });
+</script>
+
+<style>
+  .face {
+    font-family: var(--font-display);
+    container-type: inline-size;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    /* A playing card's shape, which is also a Zener card's. */
+    aspect-ratio: 5 / 7;
+    color: color-mix(in oklch, var(--on-tint), var(--on-fill) calc(var(--lit, 0) * 100%));
+    background: color-mix(in oklch, var(--tint), var(--fill) calc(var(--lit, 0) * 100%));
+    border: 1.5px solid currentColor;
+    border-radius: 6.5% / 4.65%;
+    box-shadow: 0 1.1rem 1.8rem -1.1rem oklch(0.4 0.09 var(--pillar-hue) / calc(0.22 + var(--lit, 0) * 0.5));
+    transition:
+      color 0.35s,
+      background 0.35s,
+      box-shadow 0.35s;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5cqw;
+      border: 1px solid currentColor;
+      border-radius: 4.5% / 3.1%;
+      opacity: 0.32;
+    }
+  }
+
+  .name {
+    position: absolute;
+    top: 9.5cqw;
+    left: 11cqw;
+    font-size: clamp(0.6875rem, 11cqw, 1.5rem);
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  svg {
+    overflow: visible;
+  }
+
+  svg[data-symbol] {
+    width: 68cqw;
+  }
+
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transform-origin: 50px 50px;
+    /* The inner lines open up when lit. The outline, line 0, never moves. */
+    transform: scale(calc(1 + var(--lit, 0) * var(--i) * var(--growth)));
+    transition: transform 0.6s var(--ease) calc(var(--i) * 35ms);
+  }
+
+  /* Only symbolMotion shows these. */
+  .hidden-line {
+    opacity: 0;
+  }
+  svg[data-symbol="Star"] .hidden-line {
+    stroke-width: 1px;
+    stroke-dasharray: 3 2.5;
+  }
+  svg[data-symbol="Star"] .hidden-line:last-child {
+    stroke-dasharray: none;
+  }
+
+  /* The waves have no outline to fill, so they keep their size. */
+  svg[data-symbol="Waves"] path {
+    transform: none;
+  }
+</style>

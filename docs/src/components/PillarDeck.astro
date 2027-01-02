@@ -1,0 +1,235 @@
+---
+// The five pillars as tilted, floating cards. The one you're
+// pointing at lights up. Opening a card shows its skills.
+// Without JS each card is a link to its section on /skills.
+import Dialog from "./Dialog.astro";
+import PillarCard from "./PillarCard.astro";
+import SkillRows from "./SkillRows.astro";
+import { getSkillsByPillar } from "../utils/skills";
+
+const pillars = getSkillsByPillar();
+const pose = [
+  { turn: -4, drop: 0.75, period: 6.2 },
+  { turn: 2, drop: 0, period: 7.4 },
+  { turn: -1.5, drop: 1, period: 5.6 },
+  { turn: 3.5, drop: 0.25, period: 6.8 },
+  { turn: -2.5, drop: 0.5, period: 7.9 },
+];
+---
+
+<ul class="deck" aria-label="The five pillars">
+  {
+    pillars.map((p, i) => (
+      <li
+        style={`--pillar-hue:${p.hue};--n:${i};--turn:${pose[i].turn}deg;--drop:${pose[i].drop}rem;--period:${pose[i].period}s`}
+      >
+        <a
+          href={`/skills#${p.name.toLowerCase()}`}
+          aria-haspopup="dialog"
+          aria-label={`${p.name} skills`}
+          data-opens={`reading-${p.name.toLowerCase()}`}
+        >
+          <PillarCard icon={p.icon} name={p.name} />
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+{
+  pillars.map((p) => {
+    const id = `reading-${p.name.toLowerCase()}`;
+    return (
+      <Dialog class="reading" id={id} aria-labelledby={`${id}-title`} style={`--pillar-hue:${p.hue}`}>
+        <h2 id={`${id}-title`}>{p.name}</h2>
+        <p>{p.blurb}</p>
+        <SkillRows skills={p.skills} />
+      </Dialog>
+    );
+  })
+}
+
+<script>
+  import { playSymbol } from "../utils/symbolMotion";
+
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const noHover = matchMedia("(hover: none)");
+
+  /**
+   * On touch there's no hover, so a tap shows it off first: the card comes to
+   * the middle of the screen, plays its symbol once and turns over into the
+   * reading. Tapping again skips ahead.
+   */
+  async function turnOver(item: HTMLElement, dialog: HTMLDialogElement) {
+    const box = item.getBoundingClientRect();
+    const x = innerWidth / 2 - (box.left + box.width / 2);
+    const y = innerHeight / 2 - (box.top + box.height / 2);
+    const grow = Math.min((innerWidth * 0.62) / item.offsetWidth, 2.4);
+    const held = `translate(${x}px, ${y}px) perspective(60rem) scale(${grow})`;
+    const pose = getComputedStyle(item).transform;
+
+    const lift = item.animate(
+      [
+        { transform: pose, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        { transform: `${held} rotate(-5deg) rotateY(0deg)`, offset: 0.55, easing: "ease-in-out" },
+        { transform: `${held} rotate(2deg) rotateY(0deg)`, offset: 0.8, easing: "ease-in-out" },
+        { transform: `${held} rotate(0deg) rotateY(0deg)` },
+      ],
+      { duration: 700, fill: "forwards" },
+    );
+    const symbol = playSymbol(item.querySelector<SVGElement>("svg[data-symbol]")!, 1700);
+
+    const skip = () => [lift, ...symbol].forEach((a) => a.finish());
+    document.addEventListener("pointerdown", skip, { once: true });
+    await Promise.all([lift, ...symbol].map((a) => a.finished));
+    document.removeEventListener("pointerdown", skip);
+
+    const away = item.animate(
+      [{ transform: `${held} rotateY(0deg)` }, { transform: `${held} rotateY(90deg)` }],
+      { duration: 200, easing: "ease-in", fill: "forwards" },
+    );
+    await away.finished;
+
+    dialog.style.transition = "none";
+    dialog.showModal();
+    await dialog.animate(
+      [
+        { transform: "perspective(60rem) rotateY(-90deg)", opacity: 1 },
+        { transform: "perspective(60rem) rotateY(0deg)", opacity: 1 },
+      ],
+      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    ).finished;
+    dialog.style.transition = "";
+    lift.cancel();
+    away.cancel();
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>(".deck a[data-opens]").forEach((card) => {
+    const dialog = document.getElementById(card.dataset.opens!) as HTMLDialogElement;
+    const item = card.closest("li")!;
+    card.addEventListener("click", (event) => {
+      // Leave "open in new tab" alone.
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      if (document.querySelector(".deck .is-open")) return;
+      item.classList.add("is-open");
+      // A click with no pointer behind it is a keyboard or a screen reader.
+      const pointed = event.detail > 0;
+      // Closing the dialog gives focus back to the card that had it, which lights
+      // it up. That's right for a keyboard, but looks stuck after a click.
+      if (pointed) card.blur();
+      const tapped = pointed && noHover.matches;
+      if (tapped && !reducedMotion.matches) turnOver(item, dialog);
+      else dialog.showModal();
+    });
+    dialog.addEventListener("close", () => item.classList.remove("is-open"));
+  });
+</script>
+
+<style>
+  .deck {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 1.75rem clamp(0.9rem, 3.2vw, 3rem);
+
+    @media (width <= 52rem) {
+      grid-template-columns: repeat(6, 1fr);
+      max-width: 34rem;
+      margin-inline: auto;
+    }
+  }
+
+  li {
+    grid-column: span 2;
+    transform: translateY(var(--drop)) rotate(var(--turn));
+    transition: transform 0.5s var(--ease);
+    animation: deal 0.9s var(--ease) backwards calc(var(--n) * 70ms);
+
+    @media (width <= 52rem) {
+      &:nth-child(4) {
+        grid-column: 2 / span 2;
+      }
+    }
+  }
+
+  @keyframes deal {
+    from {
+      transform: translate(calc((2 - var(--n)) * 60%), 3rem) rotate(0deg);
+    }
+  }
+
+  a {
+    display: block;
+    text-decoration: none;
+    border-radius: 6.5% / 4%;
+    -webkit-tap-highlight-color: transparent;
+    animation: float var(--period) ease-in-out infinite;
+    animation-delay: calc(var(--n) * -1.3s);
+
+    &:focus-visible {
+      outline-offset: 6px;
+    }
+  }
+
+  @keyframes float {
+    50% {
+      transform: translateY(-0.45rem) rotate(0.7deg);
+    }
+  }
+
+  li:hover,
+  li:focus-within,
+  li.is-open {
+    --lit: 1;
+  }
+
+  li:hover,
+  li:focus-within {
+    z-index: 1;
+    transform: translateY(calc(var(--drop) - 0.5rem)) rotate(calc(var(--turn) / 2)) scale(1.03);
+  }
+
+  li.is-open {
+    z-index: 2;
+    transform: translateY(-0.75rem) scale(1.05);
+  }
+
+  /* ═══════ A CARD'S READING ═══════ */
+
+  .reading {
+    width: min(46rem, calc(100vw - 2rem));
+    overscroll-behavior: contain;
+    color: var(--on-fill);
+    background: var(--fill);
+    box-shadow: 0 2.5rem 5rem -1.5rem oklch(0.25 0.06 var(--pillar-hue) / 0.55);
+    transition:
+      opacity 0.35s var(--ease),
+      transform 0.45s var(--ease),
+      display 0.35s allow-discrete,
+      overlay 0.35s allow-discrete;
+    opacity: 0;
+    transform: translateY(1.5rem) rotate(-1.2deg);
+
+    &[open] {
+      opacity: 1;
+      transform: none;
+
+      @starting-style {
+        opacity: 0;
+        transform: translateY(1.5rem) rotate(-1.2deg);
+      }
+    }
+
+    & h2 {
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      margin-bottom: 0.4rem;
+    }
+
+    & p {
+      font-size: 1.125rem;
+      margin-bottom: 1.5rem;
+      max-width: 32rem;
+    }
+  }
+</style>

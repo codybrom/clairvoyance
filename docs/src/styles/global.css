@@ -1,29 +1,57 @@
-/* ═══════ DESIGN TOKENS ═══════ */
+/* Allo by Josh Puckett, SIL Open Font License (public/fonts/Allo-OFL.txt).
+   This cut has weight and optical size; its roundness is fixed. */
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/AlloVariableFriendly.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ═══════ TOKENS ═══════ */
 
 :root {
-  --ink: oklch(0.15 0.06 290);
-  --surface: oklch(0.19 0.06 290);
-  --card: oklch(0.26 0.05 290);
+  /* Follows the system; the header switch pins it with data-theme. */
+  color-scheme: light dark;
 
-  --gold: oklch(0.75 0.12 75);
-  --gold-dim: oklch(0.63 0.1 75);
-  --gold-glow: oklch(0.75 0.12 75 / 0.12);
+  --bg: light-dark(#f1f4f5, #151c20);
+  --paper: light-dark(#fff, #1f282d);
+  --ink: light-dark(#15191c, #e9eff1);
+  --on-ink: light-dark(#fff, #151c20);
+  --ink-hover: light-dark(#323b40, #fff);
+  --muted: light-dark(#4d5a60, #a4b2b8);
+  --rule: light-dark(#d2dade, #37444b);
+  --wash: light-dark(#e5eaec, #2b363c);
 
-  --lavender: oklch(0.73 0.08 290);
-  --text: oklch(0.88 0.02 290);
-  --text-mid: oklch(0.82 0.03 290);
-  --text-dim: oklch(0.76 0.03 290);
+  /* Anything inside a pillar sets --pillar-hue; these follow it. */
+  --pillar-hue: 75;
 
-  --green: oklch(0.78 0.14 155);
-  --red: oklch(0.68 0.14 20);
-
-  --font-display: var(--font-serif);
+  --font-display: "Allo", var(--font-sans);
   --font-body: var(--font-sans);
   --font-code: var(--font-mono);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius: 8px;
+  --page: 90rem;
+  --gutter: clamp(1.25rem, 4.5vw, 4rem);
+}
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --radius: 14px;
-  --radius-sm: 6px;
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Pillar colors, worked out again for any element whose style attribute
+   sets --pillar-hue. A lit card (--fill with --on-fill) is the same bright color
+   in both themes, and on the cards drawn in deckArt.ts. */
+:root,
+[style*="--pillar-hue"] {
+  --fill: oklch(0.87 0.115 var(--pillar-hue));
+  --on-fill: oklch(0.29 0.085 var(--pillar-hue));
+  --accent: light-dark(oklch(0.46 0.12 var(--pillar-hue)), oklch(0.82 0.11 var(--pillar-hue)));
+  --tint: light-dark(oklch(0.945 0.04 var(--pillar-hue)), oklch(0.29 0.045 var(--pillar-hue)));
+  --on-tint: light-dark(oklch(0.29 0.06 var(--pillar-hue)), oklch(0.93 0.035 var(--pillar-hue)));
 }
 
 *,
@@ -36,85 +64,353 @@
 
 html {
   scroll-behavior: smooth;
-  font-size: 18px;
+  /* Clears the sticky header. */
+  scroll-padding-top: 5.5rem;
+  scrollbar-color: light-dark(#a5b1b7, #52616a) var(--bg);
+  -webkit-text-size-adjust: 100%;
+
+  &:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--font-body);
+  accent-color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  /* Keeps the footer at the bottom of the window on short pages. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+
+  & > main {
+    flex: 1 0 auto;
+  }
+}
+
+::selection {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+/* On the bright fill itself that highlight would be invisible, so flip it. */
+:is(.john-says, .reading, .bad, .result-card)::selection,
+:is(.john-says, .reading, .bad, .result-card) ::selection {
+  background: var(--on-fill);
+  color: var(--fill);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  letter-spacing: -0.022em;
+  line-height: 1.03;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: color-mix(in oklch, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+pre,
+code {
+  font-family: var(--font-code);
+}
+
+.wrap {
+  max-width: var(--page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.lede {
+  font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
 }
 
 .skip-link {
   position: absolute;
   top: -100%;
   left: 1rem;
-  background: var(--gold);
-  color: var(--ink);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-decoration: none;
-  z-index: 9999;
+  z-index: 10;
+  background: var(--ink);
+  color: var(--on-ink);
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
 
   &:focus {
     top: 1rem;
   }
 }
 
-body {
-  background: var(--ink);
-  color: var(--text);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-  &::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: url("/grain.png") repeat;
-    opacity: 0.4;
+[hidden] {
+  display: none !important;
+}
+
+/* ═══════ BUTTONS AND CHIPS ═══════ */
+
+.btn,
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.7rem 1.25rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  font: 600 1.0625rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    translate 0.2s var(--ease);
+
+  &:active {
+    translate: 0 1px;
   }
 }
 
-a {
-  color: var(--gold);
-  text-decoration: none;
-  border-bottom: 1px solid color-mix(in oklch, var(--gold) 25%, transparent);
-  transition:
-    color 0.2s,
-    border-color 0.2s;
+.btn {
+  background: var(--ink);
+  color: var(--on-ink);
 
   &:hover {
-    color: var(--gold);
-    border-color: var(--gold);
+    background: var(--ink-hover);
   }
 }
 
-/* ═══════ SCROLL REVEAL ═══════ */
+.btn-quiet {
+  background: transparent;
+  color: var(--ink);
 
-.reveal {
-  opacity: 0;
-  translate: 0 24px;
-  transition:
-    opacity 0.65s var(--ease-out-expo),
-    translate 0.65s var(--ease-out-expo);
-}
-
-.reveal.vis {
-  opacity: 1;
-  translate: 0 0;
+  &:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
 }
 
-.stagger > .reveal:nth-child(1) {
-  transition-delay: 0s;
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: var(--ink);
+  }
+
+  &[aria-selected="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--on-ink);
+  }
 }
-.stagger > .reveal:nth-child(2) {
-  transition-delay: 0.07s;
+
+/* ═══════ CODE WITH A COPY BUTTON ═══════ */
+
+.code-block {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+
+  & pre {
+    flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0;
+    overflow-x: auto;
+  }
+
+  & code {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    white-space: pre;
+
+    /* A phone can't fit a whole command, and a cut-off one hides what it does. */
+    @media (width <= 40rem) {
+      font-size: 0.8125rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
 }
-.stagger > .reveal:nth-child(3) {
-  transition-delay: 0.14s;
+
+.copy-btn {
+  flex-shrink: 0;
+  align-self: flex-start;
+  min-width: 4.75rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 5px;
+  background: var(--wash);
+  color: var(--ink);
+  font: 500 0.9375rem/1 var(--font-body);
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: var(--rule);
+  }
 }
-.stagger > .reveal:nth-child(4) {
-  transition-delay: 0.21s;
+
+/* ═══════ EXPANDING LIST (skills on /install, tools on /mcp) ═══════ */
+
+.fold-list {
+  list-style: none;
+  border-top: 1px solid var(--rule);
+
+  & li {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  & summary {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(11rem, 15rem) 1fr 1rem;
+    gap: 0.25rem 0.9rem;
+    align-items: baseline;
+    padding: 0.95rem 0.25rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      rotate: 45deg;
+      translate: 0 -0.2rem;
+      grid-column: 4;
+      grid-row: 1;
+      transition: rotate 0.25s var(--ease);
+    }
+
+    & svg {
+      translate: 0 0.2rem;
+      color: var(--accent);
+    }
+
+    & code {
+      grid-column: 2;
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    & .fold-summary {
+      grid-column: 3;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+  }
+
+  & summary:hover {
+    background: var(--tint);
+  }
+
+  & details[open] summary::after {
+    rotate: 225deg;
+    translate: 0 0.1rem;
+  }
+
+  & .fold-body {
+    padding: 0 2rem 1.25rem 2.4rem;
+    max-width: 48rem;
+
+    & a {
+      display: inline-block;
+      margin-top: 0.5rem;
+    }
+  }
+
+  @media (width <= 40rem) {
+    & summary {
+      grid-template-columns: 1.25rem 1fr 1rem;
+
+      &::after {
+        grid-column: 3;
+      }
+
+      & .fold-summary {
+        grid-column: 2 / -1;
+      }
+    }
+
+    & .fold-body {
+      padding-right: 0.25rem;
+    }
+  }
 }
-.stagger > .reveal:nth-child(5) {
-  transition-delay: 0.28s;
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

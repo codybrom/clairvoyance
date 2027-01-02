@@ -2,13 +2,14 @@
 
 ## Prerequisites
 
-- [OpenCode.ai](https://opencode.ai) installed
+- [OpenCode.ai](https://opencode.ai) 1, or 2.0.4 or later
 - Git installed (used by OpenCode to fetch the git-sourced plugin)
 
 ## Installation
 
 Add Clairvoyance to the `plugin` array in your `opencode.json` (global
-`~/.config/opencode/opencode.json` or project-level):
+`~/.config/opencode/opencode.json` or project-level). OpenCode 2 calls this
+array `plugins`, but still reads `plugin`:
 
 ```json
 {
@@ -16,8 +17,9 @@ Add Clairvoyance to the `plugin` array in your `opencode.json` (global
 }
 ```
 
-Restart OpenCode. The plugin installs through OpenCode's plugin manager and
-registers all 16 skills with OpenCode's native `skill` tool — no symlinks or
+Restart OpenCode. On OpenCode 2, also run `opencode service restart`, because
+plugins load in its background server. The plugin installs through OpenCode's plugin manager and
+registers all the skills with OpenCode's native `skill` tool — no symlinks or
 manual skill paths required.
 
 Verify by asking: "use skill tool to list skills"
@@ -37,6 +39,8 @@ the most recently scanned source wins.
 }
 ```
 
+OpenCode 2 needs a release newer than `v1.3.2`.
+
 ## Migrating from the old symlink-based install
 
 Earlier versions of this guide used `git clone` plus a manual symlink into
@@ -55,7 +59,9 @@ Then add the `plugin` entry above and restart.
 
 ## Updating
 
-OpenCode installs Clairvoyance through a git-backed package spec and reuses
+On OpenCode 2, run `opencode plugin update`.
+
+OpenCode 1 installs Clairvoyance through a git-backed package spec and reuses
 the cached install on every subsequent restart — it does not re-fetch just
 because you restarted. To pick up a new Clairvoyance release:
 
@@ -71,31 +77,51 @@ because you restarted. To pick up a new Clairvoyance release:
 
 ### Plugin not loading
 
-1. Check logs: `opencode run --print-logs "hello" 2>&1 | grep -i clairvoyance`
+1. On OpenCode 2, run `opencode plugin list` (it stays empty for a few seconds
+   while a new plugin installs). On OpenCode 1, check the logs:
+   `opencode run --print-logs "hello" 2>&1 | grep -i clairvoyance`
 2. Verify the plugin line in your `opencode.json`
 3. Make sure you're running a recent version of OpenCode
 
 ### Windows install issues
 
-OpenCode has several known upstream bugs installing `git+https://` plugin
-specs on Windows (invalid characters in the cache path, "no git binary
-found" errors). If the plugin entry above fails to install, install it with
-npm into a folder of your choice first, then point `opencode.json` at the
-installed package using an absolute `file://` URL — OpenCode's plugin loader
-does not expand `~` or environment variables in plugin paths, so it must be
-a literal absolute path:
+Some Windows builds of OpenCode fail to install plugins from git, often with
+"No git binary found". Update OpenCode and try again. If it still fails, clone
+Clairvoyance yourself:
 
 ```powershell
-npm install clairvoyance@git+https://github.com/codybrom/clairvoyance.git --prefix "$env:LOCALAPPDATA\opencode-clairvoyance"
+git clone https://github.com/codybrom/clairvoyance.git "$HOME\clairvoyance"
 ```
+
+Then point `opencode.json` at the folder. Use the full path, because `~` and
+environment variables won't work:
 
 ```json
 {
-  "plugin": ["file:///C:/Users/<you>/AppData/Local/opencode-clairvoyance/node_modules/clairvoyance"]
+  "plugin": ["C:\\Users\\<you>\\clairvoyance"]
 }
 ```
 
-Replace the path with wherever `--prefix` actually installed it on your machine.
+To update later, run `git pull` in that folder and restart OpenCode.
+
+### If the plugin still won't install
+
+Use the Clairvoyance MCP server instead. It needs no git or local files, and it
+always serves the latest skills. Remove the `plugin` entry and add this to
+`opencode.json`:
+
+```json
+{
+  "mcp": {
+    "clairvoyance": {
+      "type": "remote",
+      "url": "https://clairvoyance.fyi/mcp"
+    }
+  }
+}
+```
+
+Restart OpenCode, then run `opencode mcp list` to check that it's connected.
 
 ### Skills not found
 

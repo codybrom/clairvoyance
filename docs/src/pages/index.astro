@@ -1,61 +1,17 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Hero from "../components/Hero.astro";
-import Pillar from "../components/Pillar.astro";
-import SkillCard from "../components/SkillCard.astro";
-import ReplayViewer from "../components/ReplayViewer.astro";
-import { createHighlighter } from "shiki";
-import { Circle, Plus, Diamond, Star, WavesHorizontal as Waves } from "@lucide/astro";
-import { getAllSkills, PILLARS } from "../utils/skills";
-import { SITE_URL, SOFTWARE_APPLICATION } from "../utils/site";
+import AgentSetupButton from "../components/AgentSetupButton.astro";
+import CardFan from "../components/CardFan.astro";
+import PillarDeck from "../components/PillarDeck.astro";
+import PillarIcon from "../components/PillarIcon.astro";
+import RedFlags from "../components/RedFlags.astro";
+import { getSkillsByPillar } from "../utils/skills";
+import { getUnpromptedCatches } from "../utils/evals";
+import { SITE_URL } from "../utils/site";
+import { SOFTWARE_APPLICATION } from "../utils/structured-data";
 
-// Load replay data
-import structure from "../data/1-structure.json";
-import abstraction from "../data/2-abstraction.json";
-import clarity from "../data/3-clarity.json";
-import process from "../data/4-process.json";
-import diagnostic from "../data/5-diagnostic.json";
-
-// Pre-highlight code with Shiki at build time
-const highlighter = await createHighlighter({
-  themes: ["github-dark-dimmed"],
-  langs: ["javascript", "python", "markdown"],
-});
-
-function langFromName(name: string): string {
-  if (name.endsWith(".py")) return "python";
-  if (name.endsWith(".md")) return "markdown";
-  return "javascript";
-}
-
-function highlightCode(code: string, lang: string): string {
-  if (!code) return "";
-  const html = highlighter.codeToHtml(code, {
-    lang,
-    theme: "github-dark-dimmed",
-  });
-  // Strip the outer <pre><code>...</code></pre> wrapper — we have our own
-  return html.replace(/^<pre[^>]*><code>/, "").replace(/<\/code><\/pre>$/, "");
-}
-
-const rawReplays = [structure, abstraction, clarity, process, diagnostic];
-const replays = rawReplays.map((r) => {
-  const lang = r.file ? langFromName(r.file.name) : "javascript";
-  return {
-    ...r,
-    file: r.file
-      ? {
-          ...r.file,
-          initialHtml: highlightCode(r.file.initial, lang),
-          finalHtml: highlightCode(r.file.final || "", lang),
-        }
-      : undefined,
-  };
-});
-
-const pillars = PILLARS;
-
-const allSkills = getAllSkills();
+const pillars = getSkillsByPillar();
+const catches = getUnpromptedCatches();
 ---
 
 <Layout
@@ -63,362 +19,323 @@ const allSkills = getAllSkills();
   canonical={`${SITE_URL}/`}
   jsonLd={SOFTWARE_APPLICATION}
 >
-  <Hero />
+  <section class="hero wrap">
+    <div class="pitch">
+      <h1>Your agent should have seen that coming</h1>
+      <div class="offer">
+        <p class="lede">
+          Good software isn&rsquo;t written. It&rsquo;s designed. Open your agent&rsquo;s third eye and see what
+          it&rsquo;s been missing.
+        </p>
+        <AgentSetupButton />
+      </div>
+    </div>
+    <PillarDeck />
+  </section>
 
-  <!-- ═══════ FIVE PILLARS ═══════ -->
-  <section class="pillars" aria-labelledby="pillars-heading">
-    <h2 id="pillars-heading" class="reveal">Extrasensory Perspective</h2>
-    <p class="pillars-sub reveal">
-      Your agent already knows how to code. Teach it how to <em>sense</em>.
-      Battle-tested philosophy on software design, grounded in decades of engineering
-      experience.
+  <section class="proof wrap" aria-label="Test results">
+    <p class="score">
+      A coding agent with Clairvoyance is <strong>{catches.ratio}x more likely</strong> to
+      recognize system design issues unprompted.
     </p>
+    <dl class="bars">
+      {
+        [
+          { name: "With Clairvoyance", found: catches.with },
+          { name: "Without", found: catches.without },
+        ].map((row) => (
+          <div>
+            <dt>{row.name}</dt>
+            <dd>
+              <span class="track" aria-hidden="true">
+                <span style={`width:${(row.found / catches.attempts) * 100}%`} />
+              </span>
+              <span class="count">
+                {row.found} of {catches.attempts}
+              </span>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="method">
+      Design issues caught by {catches.model} across {catches.runs} runs of {catches.tasks}{" "}
+      coding tasks
+    </p>
+  </section>
 
-    <div class="pillar-row stagger">
+  <section class="foresight wrap" aria-labelledby="foresight-heading">
+    <div class="intro">
+      <h2 id="foresight-heading">Extrasensory Perspective</h2>
+      <p>
+        Your agent already knows how to code. Teach it how to <em>sense</em>. Clairvoyance gives
+        your agent battle-tested philosophy on software design, grounded in decades of engineering
+        experience.
+      </p>
+    </div>
+    <RedFlags />
+  </section>
+
+  <section class="index wrap" aria-labelledby="index-heading">
+    <div class="intro">
+      <h2 id="index-heading">Read the Tea Leaves</h2>
+      <p>
+        Complexity hides all over your code. Each skill teaches your AI assistant exactly where to
+        look.
+      </p>
+    </div>
+    <ul class="pillar-index">
       {
         pillars.map((p) => (
-          <Pillar icon={p.icon} name={p.name} skills={p.skills} hue={p.hue} />
+          <li style={`--pillar-hue:${p.hue}`}>
+            <h3>
+              <PillarIcon icon={p.icon} size={22} />
+              {p.name}
+            </h3>
+            <ul>
+              {p.skills.map((s) => (
+                <li>
+                  <a href={`/skills/${s.slug}`}>{s.title}</a>
+                </li>
+              ))}
+            </ul>
+          </li>
         ))
       }
+    </ul>
+    <p class="unsure">
+      Not sure where to start? <a href="/skills#quiz">Consult our crystal ball</a>.
+    </p>
+  </section>
+
+  <section class="close" aria-labelledby="close-heading">
+    <div class="wrap">
+      <h2 id="close-heading">We Sense You&rsquo;re Ready to Install</h2>
+      <p class="lede">
+        Foresight beats hindsight. Fix problems before they exist, not when it&rsquo;s too late.
+      </p>
+      <AgentSetupButton />
+      <p class="credit">
+        The principles are inspired by John Ousterhout&rsquo;s teaching and his book <a
+          href="/aposd"
+          ><em>A Philosophy of Software Design</em></a
+        >. If you haven&rsquo;t read it, you really should.
+      </p>
     </div>
+    <CardFan />
   </section>
-
-  <!-- ═══════ SKILL CATALOG ═══════ -->
-  <section class="catalog" id="catalog" aria-labelledby="catalog-heading">
-    <h2 id="catalog-heading" class="reveal">Read the Tea Leaves</h2>
-    <p class="catalog-sub reveal">
-      Complexity hides all over your code. Each skill teaches your AI assistant
-      exactly where to look.
-    </p>
-    <a href="/skills" class="catalog-all-link reveal">
-      Browse all skills or take the quiz &rarr;
-    </a>
-    <div class="catalog-grid stagger">
-      {
-        allSkills.map((s) => (
-          <SkillCard
-            slug={s.slug}
-            title={s.title}
-            description={s.description}
-            pillarIcon={s.pillarIcon}
-            pillarName={s.pillar}
-            pillarHue={s.pillarHue}
-          />
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- ═══════ SESSION REPLAY ═══════ -->
-  <section class="proof" aria-labelledby="proof-heading">
-    <h2 id="proof-heading" class="reveal">See It in Action</h2>
-    <p class="proof-intro reveal">
-      Check out how Clairvoyance skills activate in real coding sessions. Your
-      agent sees the design problem, applies the right principle and rewrites
-      with intent.
-    </p>
-
-    <ReplayViewer replays={replays} defaultDemo="1-structure" />
-  </section>
-
-  <!-- ═══════ BOTTOM CTA ═══════ -->
-  <section class="bottom" aria-labelledby="bottom-heading">
-    <div class="bottom-symbols">
-      <Star size={18} />
-      <Plus size={18} />
-      <Circle size={18} />
-      <Diamond size={18} />
-      <Waves size={18} />
-    </div>
-    <h2 id="bottom-heading" class="reveal">See through complexity</h2>
-    <p class="bottom-text reveal">
-      The principles behind Clairvoyance are inspired by the teachings of John
-      Ousterhout and his book <a
-        href="https://web.stanford.edu/~ouster/cgi-bin/aposd.php"
-        ><em>A Philosophy of Software Design</em></a
-      >. If you haven't read it, you really should.
-    </p>
-    <a href="https://github.com/codybrom/clairvoyance" class="cta-btn reveal">
-      <Star size={16} />
-      Star on GitHub
-    </a>
-  </section>
-
-  <footer>
-    <p>
-      <a href="https://github.com/codybrom/clairvoyance">GitHub</a> · <a
-        href="/skills">All Skills</a
-      > · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a
-        href="/privacy">Privacy</a
-      > · <a
-        href="https://github.com/codybrom/clairvoyance/blob/main/LICENSE"
-        >MIT License</a
-      > · © 2026 <a href="https://github.com/codybrom">Cody Bromley</a>
-    </p>
-  </footer>
 </Layout>
 
 <style>
-  /* ═══════ PROOF / REPLAY SECTION ═══════ */
-
-  .proof {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: clamp(4rem, 10vw, 10rem) clamp(1.5rem, 5vw, 3rem);
+  section + section {
+    margin-top: clamp(5.5rem, 11vw, 10rem);
   }
 
-  .proof h2 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(1.8rem, 4vw, 2.8rem);
-    line-height: 1.2;
-    margin-bottom: 1rem;
-    text-align: center;
+  /* ═══════ HERO ═══════ */
+
+  .hero {
+    padding-top: clamp(1.25rem, 2.6vw, 2.25rem);
   }
 
-  .proof-intro {
-    font-weight: 200;
-    font-size: 1.05rem;
-    color: var(--text-mid);
-    line-height: 1.7;
-    max-width: 620px;
-    margin: 0 auto 3rem;
-    text-align: center;
-  }
-
-  /* ═══════ PILLARS SECTION ═══════ */
-
-  .pillars {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: clamp(4rem, 10vw, 8rem) clamp(1.5rem, 5vw, 3rem);
-    text-align: center;
-  }
-
-  .pillars h2 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(1.8rem, 4vw, 2.8rem);
-    margin-bottom: 1rem;
-  }
-
-  .pillars-sub {
-    font-weight: 200;
-    color: var(--text-mid);
-    font-size: 1.05rem;
-    max-width: 480px;
-    margin: 0 auto 4rem;
-    line-height: 1.65;
-  }
-
-  .pillar-row {
+  .pitch {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 1.25rem;
-    max-width: 720px;
-    margin: 0 auto;
-    justify-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    align-items: start;
+    margin-bottom: clamp(2.5rem, 3.6vw, 3.25rem);
 
-    & :global(:nth-child(1)),
-    & :global(:nth-child(2)),
-    & :global(:nth-child(3)) {
-      grid-column: span 2;
+    & h1 {
+      max-width: 12em;
+      margin-left: -0.04em;
     }
 
-    & :global(:nth-child(4)) {
-      grid-column: 2 / span 2;
-    }
-
-    & :global(:nth-child(5)) {
-      grid-column: 4 / span 2;
-    }
-
-    @media (width <= 640px) {
-      max-width: none;
-      grid-template-columns: repeat(2, 1fr);
-      justify-items: stretch;
-
-      & :global(:nth-child(1)),
-      & :global(:nth-child(2)),
-      & :global(:nth-child(3)),
-      & :global(:nth-child(4)) {
-        grid-column: span 1;
-      }
-
-      & :global(:nth-child(5)) {
-        grid-column: 1 / -1;
-        width: 100%;
-        max-width: calc(50% - 0.625rem);
-        margin: 0 auto;
-        justify-self: auto;
-      }
-    }
-  }
-
-  /* ═══════ SKILL CATALOG ═══════ */
-
-  .catalog {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 5vw, 3rem)
-      clamp(4rem, 10vw, 8rem);
-    text-align: center;
-  }
-
-  .catalog h2 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(1.8rem, 4vw, 2.8rem);
-    margin-bottom: 1rem;
-  }
-
-  .catalog-sub {
-    font-weight: 200;
-    color: var(--text-mid);
-    font-size: 1.05rem;
-    max-width: 520px;
-    margin: 0 auto 3rem;
-    line-height: 1.65;
-  }
-
-  .catalog-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-    text-align: left;
-    max-width: 1100px;
-
-    @media (width <= 900px) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    @media (width <= 640px) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    @media (width <= 400px) {
+    @media (width <= 60rem) {
       grid-template-columns: 1fr;
     }
   }
 
-  .catalog-all-link {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-weight: 400;
-    font-size: 1rem;
-    color: var(--gold);
-    border-bottom: none;
-    padding: 0.85rem 2rem;
-    border: 1px solid oklch(0.75 0.12 75 / 0.25);
-    border-radius: 8px;
-    margin-top: 0.5rem;
-    margin-bottom: 2.5rem;
-    transition:
-      background 0.2s,
-      border-color 0.2s;
+  .offer {
+    padding-top: 0.4rem;
 
-    &:hover {
-      background: oklch(0.75 0.12 75 / 0.06);
-      border-color: oklch(0.75 0.12 75 / 0.4);
+    & .lede {
+      margin-bottom: 1.15rem;
+      max-width: 34rem;
     }
   }
 
-  /* ═══════ BOTTOM CTA ═══════ */
+  /* ═══════ FORESIGHT ═══════ */
 
-  .bottom {
-    text-align: center;
-    padding: clamp(3rem, 6vw, 5rem) 2rem clamp(3rem, 6vw, 5rem);
-    position: relative;
-    overflow: hidden;
+  .intro {
+    margin-bottom: clamp(2rem, 3vw, 2.75rem);
 
-    &::before {
-      content: "";
-      position: absolute;
-      width: 600px;
-      height: 300px;
-      bottom: 40%;
-      left: 50%;
-      translate: -50% 0;
-      background: radial-gradient(
-        ellipse,
-        oklch(0.75 0.12 75 / 0.04) 0%,
-        transparent 70%
-      );
-      pointer-events: none;
+    & h2 {
+      font-size: clamp(2rem, 4.4vw, 3.75rem);
+      letter-spacing: -0.022em;
     }
-  }
-
-  .bottom-symbols {
-    display: flex;
-    justify-content: center;
-    gap: 1.5rem;
-    color: var(--gold-dim);
-    opacity: 0.3;
-    margin-bottom: 2.5rem;
-  }
-
-  .bottom h2 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    margin-bottom: 1.2rem;
-    line-height: 1.1;
-  }
-
-  .bottom-text {
-    font-weight: 200;
-    font-size: 1rem;
-    color: var(--text-mid);
-    max-width: 640px;
-    margin: 0 auto 2.5rem;
-    line-height: 1.65;
-  }
-
-  .cta-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: var(--gold);
-    color: var(--ink);
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 1rem;
-    padding: 0.85rem 2.5rem;
-    border-radius: 8px;
-    text-decoration: none;
-    border: none;
-    transition:
-      background 0.3s,
-      box-shadow 0.3s,
-      translate 0.3s;
-
-    &:hover {
-      background: oklch(0.8 0.12 75);
-      box-shadow: 0 0 40px oklch(0.75 0.12 75 / 0.2);
-      translate: 0 -1px;
-    }
-  }
-
-  /* ═══════ FOOTER ═══════ */
-
-  footer {
-    text-align: center;
-    padding: 2.5rem 2rem;
-    border-top: 1px solid oklch(1 0 0 / 0.03);
 
     & p {
-      font-size: 0.75rem;
-      color: var(--text-mid);
-      font-weight: 300;
+      margin-top: 1rem;
+      font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+      text-wrap: pretty;
+    }
+  }
+
+  .proof {
+    & .score {
+      font-size: clamp(1.25rem, 2.05vw, 1.75rem);
+      letter-spacing: -0.014em;
+      line-height: 1.4;
+      text-wrap: balance;
+    }
+
+    & strong {
+      font-weight: 600;
+    }
+
+    & .method {
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+  }
+
+  .bars {
+    display: grid;
+    gap: 0.9rem;
+    margin-block: 1.5rem 1.25rem;
+    font-size: 1.125rem;
+
+    & div {
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      align-items: center;
+      gap: 0.35rem 1.5rem;
+    }
+
+    & dd {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 5rem;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    & .track {
+      height: 1.25rem;
+      overflow: hidden;
+      background: var(--wash);
+      border-radius: 4px;
+
+      & span {
+        display: block;
+        height: 100%;
+        background: var(--muted);
+        border-radius: 0 4px 4px 0;
+      }
+    }
+
+    & .count {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    & div:first-child {
+      font-weight: 600;
+
+      & .track span {
+        background: var(--ink);
+      }
+    }
+
+    @media (width <= 44rem) {
+      & div {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      & dd {
+        gap: 1rem;
+      }
+    }
+  }
+
+  /* ═══════ SKILL INDEX ═══════ */
+
+  .pillar-index {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2.25rem 1.5rem;
+
+    & h3 {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 0.6rem;
+      border-bottom: 1.5px solid var(--ink);
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+
+      & :global(svg) {
+        color: var(--accent);
+      }
+    }
+
+    & ul {
+      list-style: none;
     }
 
     & a {
-      color: var(--text-mid);
-      border-bottom: none;
+      display: block;
+      padding: 0.4rem 0;
+      line-height: 1.35;
+      text-decoration: none;
 
       &:hover {
-        color: var(--gold);
+        text-decoration: underline;
       }
     }
+
+    @media (width <= 64rem) {
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    }
+  }
+
+  .unsure {
+    margin-top: clamp(2rem, 3vw, 2.75rem);
+    font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  }
+
+  /* ═══════ CLOSE ═══════ */
+
+  .close {
+    text-align: center;
+
+    & h2 {
+      font-size: clamp(2.25rem, 5vw, 4.5rem);
+      letter-spacing: -0.024em;
+      text-wrap: balance;
+    }
+
+    & .lede {
+      margin-block: 1rem 1.5rem;
+      font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+    }
+
+    & .credit {
+      max-width: 34rem;
+      margin: 1.5rem auto clamp(2.5rem, 4vw, 3.5rem);
+      font-size: 1rem;
+      color: var(--muted);
+      text-wrap: balance;
+    }
+
+    & :global(.status) {
+      margin-inline: auto;
+    }
+  }
+
+  /* The cards run right down to the footer's line. */
+  :global(main:has(.close) + .site-footer) {
+    margin-top: 0;
   }
 </style>

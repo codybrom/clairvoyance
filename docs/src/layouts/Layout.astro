@@ -1,32 +1,36 @@
 ---
 import { Font } from "astro:assets";
 import "../styles/global.css";
-import { DEFAULT_DESCRIPTION } from "../utils/site";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { DEFAULT_DESCRIPTION, SITE_URL } from "../utils/site";
 
 interface Props {
   title: string;
   description?: string;
+  /** Its one true URL. Every page that has one also has a Markdown twin beside it. */
   canonical?: string;
-  alternateMarkdown?: string;
   type?: string;
   author?: string;
-  publishedTime?: string;
   modifiedTime?: string;
   /** schema.org data; each object becomes its own JSON-LD script. */
   jsonLd?: object | object[];
+  /** Keep the page out of search results. */
+  noindex?: boolean;
 }
 
 const {
   title,
   description = DEFAULT_DESCRIPTION,
   canonical,
-  alternateMarkdown,
   type = "website",
   author,
-  publishedTime,
   modifiedTime,
   jsonLd,
+  noindex = false,
 } = Astro.props;
+
+const markdownTwin = canonical && `${canonical === `${SITE_URL}/` ? `${SITE_URL}/index` : canonical}.md`;
 ---
 
 <!doctype html>
@@ -47,28 +51,24 @@ const {
     <link rel="ard" href="/.well-known/ard.json" />
 
     {
-      alternateMarkdown && (
+      markdownTwin && (
         <link
           rel="alternate"
           type="text/markdown"
-          href={alternateMarkdown}
+          href={markdownTwin}
           title="Markdown version"
         />
       )
     }
+    {noindex && <meta name="robots" content="noindex" />}
     {canonical && <link rel="canonical" href={canonical} />}
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://clairvoyance.fyi/og.png" />
+    <meta property="og:image" content={`${SITE_URL}/og.png`} />
     <meta property="og:type" content={type} />
     {canonical && <meta property="og:url" content={canonical} />}
     {author && <meta name="author" content={author} />}
-    {
-      publishedTime && (
-        <meta property="article:published_time" content={publishedTime} />
-      )
-    }
     {
       modifiedTime && (
         <meta property="article:modified_time" content={modifiedTime} />
@@ -85,16 +85,28 @@ const {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://clairvoyance.fyi/og.png" />
-    <Font cssVariable="--font-serif" preload />
-    <Font cssVariable="--font-mono" preload />
+    <meta name="twitter:image" content={`${SITE_URL}/og.png`} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f1f4f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151c20" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      // Before first paint, so a pinned theme never flashes the other one.
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="preload" href="/fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin />
     <Font cssVariable="--font-sans" preload />
+    <Font cssVariable="--font-mono" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
+    <SiteHeader />
     <main id="main-content">
       <slot />
     </main>
+    <SiteFooter />
 
     <script>
       import { registerWebMcpTools } from "../utils/webmcp";
@@ -109,15 +121,19 @@ const {
     </script>
 
     <script>
-      const obs = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) e.target.classList.add("vis");
-          }
-        },
-        { threshold: 0.15 },
-      );
-      document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+      // Every [data-copy] button copies its value and says whether it worked.
+      document.addEventListener("click", async (event) => {
+        const button = (event.target as Element).closest<HTMLButtonElement>("button[data-copy]");
+        if (!button) return;
+        const label = (button.dataset.label ??= button.textContent!.trim());
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy!);
+          button.textContent = "Copied";
+        } catch {
+          button.textContent = "Couldn't copy";
+        }
+        setTimeout(() => (button.textContent = label), 1800);
+      });
     </script>
   </body>
 </html>

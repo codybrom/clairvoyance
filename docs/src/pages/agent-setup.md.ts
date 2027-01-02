@@ -1,31 +1,44 @@
 import type { APIRoute } from "astro";
 import { getInstallGuide } from "../utils/install";
-import { MCP_INSTALL, MCP_URL } from "../utils/tools";
+import { SITE_URL } from "../utils/site";
+import { MCP_URL, mcpClientList } from "../utils/tools";
 
 // Install instructions written for an agent to carry out, not a person to
-// read: the prompt behind the "Set up with your agent" button points here.
+// read: the prompt that AgentSetupButton copies points here.
 // Built from the same README sections as /install, adjusted where a person's
 // step isn't something an agent can run.
 const AGENT_ADJUSTMENTS: Record<string, (markdown: string) => string> = {
-  // Slash commands only work when typed into Claude Code; the same commands
-  // exist as `claude plugin ...` for a shell.
   "claude-code": (markdown) =>
-    markdown.replace(/^\/plugin /gm, "claude plugin ") +
+    asShellCommands(markdown) +
     "\n\nThen tell the user to run `/reload-plugins` inside Claude Code to load the skills.",
   // Run without interactive prompts, installed for every project.
   skillssh: (markdown) =>
-    markdown.replace(
-      "npx skills add codybrom/clairvoyance --skill '*'",
-      "npx -y skills add codybrom/clairvoyance --skill '*' --yes --global",
+    swap(
+      markdown,
+      /npx (skills add codybrom\/clairvoyance --skill '\*')/g,
+      "npx -y $1 --yes --global",
     ),
 };
+
+// Slash commands only work when typed into Claude Code; the same commands
+// exist as `claude plugin ...` for a shell.
+function asShellCommands(markdown: string): string {
+  return swap(markdown, /(^|`)\/plugin /gm, "$1claude plugin ");
+}
+
+/** Like `replaceAll`, but fails the build if the README no longer says what it looks for. */
+function swap(markdown: string, from: RegExp, to: string): string {
+  const swapped = markdown.replace(from, to);
+  if (swapped === markdown) throw new Error(`The README's install steps no longer match ${from}`);
+  return swapped;
+}
 
 export const GET: APIRoute = () => {
   const { platforms, updating } = getInstallGuide();
   const lines = [
     "# Install Clairvoyance",
     "",
-    "These are the official instructions for installing Clairvoyance, a set of software design skills for AI coding agents, from https://clairvoyance.fyi.",
+    `These are the official instructions for installing Clairvoyance, a set of software design skills for AI coding agents, from ${SITE_URL}.`,
     "",
     "Run the commands yourself; don't ask the user to run them. When a step can only happen inside your own interface (a slash command, a restart, a settings screen), tell the user exactly what to do.",
     "",
@@ -43,18 +56,17 @@ export const GET: APIRoute = () => {
     ]),
     "## Updating",
     "",
-    updating,
+    swap(
+      asShellCommands(updating),
+      /npx skills update --source codybrom\/clairvoyance/g,
+      "npx -y skills update --source codybrom/clairvoyance --yes --global",
+    ),
     "",
     "## MCP server (fallback)",
     "",
     `Only for agents that can't install the plugin or skills above. Clairvoyance's MCP server at ${MCP_URL} needs no sign-in and offers every skill as a tool with the same name and description it has in the plugin.`,
     "",
-    "- Claude Code: `" + MCP_INSTALL.claudeCode + "`",
-    "- Codex: `" + MCP_INSTALL.codex + "`",
-    "- VS Code: `" + MCP_INSTALL.vscodeCli + "`",
-    "- Cursor: add `" +
-      MCP_INSTALL.cursorConfig +
-      '` under `"mcpServers"` in `~/.cursor/mcp.json`',
+    ...mcpClientList({ links: false }),
     `- Anything else: register ${MCP_URL} as a remote (Streamable HTTP) MCP server in your MCP config.`,
     "",
     "Then tell the user to restart or reload the agent so it connects.",

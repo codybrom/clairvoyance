@@ -51,7 +51,7 @@ Apply these lenses to naming and documentation:
 
 ### Phase 5: Red Flags Sweep
 
-Run the full **red-flags** 17-flag checklist against the target, for coverage rather than as a report format. Any flag triggered in Phases 1-4 will already be marked. This phase catches flags that earlier phases may not have surfaced (especially Process flags 15-17: No Alternatives Considered, Tactical Momentum, Catch-and-Ignore).
+Run the full **red-flags** checklist against the target, for coverage rather than as a report format. Any flag triggered in Phases 1-4 will already be marked. This phase catches flags that earlier phases may not have surfaced (especially Process flags 15-17: No Alternatives Considered, Tactical Momentum, Catch-and-Ignore).
 
 ## Early Termination
 

@@ -14,8 +14,10 @@
     "@astrojs/sitemap": "^3.7.8",
     "@lucide/astro": "^1.98.0",
     "astro": "^7.5.7",
+    "cannon-es": "^0.20.0",
     "gray-matter": "^4.0.3",
     "marked": "^18.4.5",
+    "three": "^0.188.0",
     "typescript": "^6.0.3"
   },
   "allowScripts": {
@@ -26,5 +28,8 @@
       "css-select": "^7.0.0",
       "css-what": "^8.1.0"
     }
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
   }
 }

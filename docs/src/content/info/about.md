@@ -5,15 +5,15 @@ description: What Clairvoyance is, where its ideas come from and who made it.
 
 ## What Clairvoyance is
 
-Clairvoyance is a free, open-source collection of software design skills for AI coding agents. AI agents have become exceptional collaborators for writing working code, but they don't stop to consider design unless asked. Each skill in Clairvoyance attempts to give your agent "extrasensory perspective" to design better software and provides concrete tests it can apply during implementation and review to avoid obstacles before it runs into them.
+Clairvoyance is a free, open-source collection of software design skills for AI coding agents. AI agents have become exceptional collaborators for writing working code, but they don't stop to consider design unless asked. Each skill in Clairvoyance attempts to give your agent "extrasensory perspective" to design better software and provides concrete tests it can apply during implementation and review to clear obstacles and avoid adding them.
 
 ## Where the ideas come from
 
-The skills are inspired by John Ousterhout's book [*A Philosophy of Software Design*](https://web.stanford.edu/~ouster/cgi-bin/aposd.php), which itself grew out of his years of building systems and teaching software design at Stanford. Clairvoyance recasts those principles for agentic development, turning them into guidance an AI coding agent can act on while it reads and writes real code. Every skill was written **by a human** with the aim of creating actually valuable guidance and not AI summarized slop.
+The skills are inspired by John Ousterhout's book [*A Philosophy of Software Design*](/aposd), which itself grew out of his years of building systems and teaching software design at Stanford. Clairvoyance is an opinionated take on those principles for agentic development to guide AI coding agents while they read and write real code. All of the skills in Clairvoyance were written, edited and reviewed **by a real, living human** (*cough* Cody Bromley *cough*) with the aim of creating actually valuable guidance and not AI summarized slop.
 
 ## How it works
 
-The skills are organized into five pillars: Structure, Abstraction, Clarity, Process and Diagnostic. Your AI agent can proactively apply them automatically when they're relevant or you can invoke them directly as needed. Every skill is a Markdown file that runs inside your agent's own session and collects no data. Agents that can't install skills can connect to the same skills through Clairvoyance's read-only [MCP server](/install#mcp-heading) instead (see the [privacy policy](/privacy) for what it receives).
+The skills are organized into five pillars: Structure, Abstraction, Clarity, Process and Diagnostic. Your AI agent can proactively apply them automatically when they're relevant or you can invoke them directly as needed. Every skill is a Markdown file that runs inside your agent's own session and collects no data. Agents that can't install skills can connect to the same skills through Clairvoyance's read-only [MCP server](/install#mcp-heading) instead.
 
 Browse the full catalog on the [skills page](/skills), or give an agent everything at once with [llms-full.txt](/llms-full.txt).
 

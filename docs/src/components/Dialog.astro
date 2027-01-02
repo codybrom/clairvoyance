@@ -1,0 +1,65 @@
+---
+// A dialog with a close button in its corner. Clicking outside it closes it too.
+// Whoever uses it opens it with showModal() and gives it its colors.
+import type { HTMLAttributes } from "astro/types";
+
+const { class: className, ...rest } = Astro.props as HTMLAttributes<"dialog">;
+---
+
+<dialog class:list={["dialog", className]} {...rest}>
+  <div class="dialog-body">
+    <button type="button" class="dialog-close" aria-label="Close">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+        <path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+    </button>
+    <slot />
+  </div>
+</dialog>
+
+<script>
+  document.querySelectorAll<HTMLDialogElement>("dialog.dialog").forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      if (target === dialog || target.closest(".dialog-close")) dialog.close();
+    });
+  });
+</script>
+
+<style>
+  .dialog {
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    overflow-y: auto;
+    border: 1.5px solid;
+    border-radius: 14px;
+
+    &::backdrop {
+      background: oklch(0.24 0.015 230 / 0.45);
+    }
+  }
+
+  .dialog-body {
+    position: relative;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .dialog-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in oklch, currentColor 10%, transparent);
+    }
+  }
+</style>

@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getAllSkills } from "../utils/skills";
-import { INTRO, SKILL_CHOOSER, TAGLINE } from "../utils/site";
+import { INTRO, SKILL_CHOOSER, skillMarkdown } from "../utils/markdown";
+import { AUTHOR, REPO_URL, SITE_URL, TAGLINE } from "../utils/site";
 
 export const GET: APIRoute = () => {
   const skills = getAllSkills();
@@ -12,7 +13,7 @@ export const GET: APIRoute = () => {
     "",
     ...INTRO,
     "",
-    "Created by Cody Bromley. Inspired by *A Philosophy of Software Design* by John K. Ousterhout. Licensed under the MIT License (https://github.com/codybrom/clairvoyance/blob/main/LICENSE).",
+    `Created by ${AUTHOR.name}. Inspired by *A Philosophy of Software Design* by John K. Ousterhout. Licensed under the MIT License (${REPO_URL}/blob/main/LICENSE).`,
     "",
     ...SKILL_CHOOSER,
   ];
@@ -22,11 +23,11 @@ export const GET: APIRoute = () => {
       "",
       "═".repeat(60),
       `SKILL: ${skill.title}`,
-      `https://clairvoyance.fyi/skills/${skill.slug}`,
+      `${SITE_URL}/skills/${skill.slug}`,
       skill.description,
       "═".repeat(60),
       "",
-      skill.content.trim(),
+      skillMarkdown(skill),
       "",
     );
   }
