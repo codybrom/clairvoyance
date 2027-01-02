@@ -33,22 +33,15 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.google(),
-      name: "Instrument Serif",
-      cssVariable: "--font-serif",
-      weights: [400],
-      styles: ["normal", "italic"],
-    },
-    {
-      provider: fontProviders.google(),
-      name: "IBM Plex Mono",
-      cssVariable: "--font-mono",
-      weights: [300, 400, 500],
-    },
-    {
-      provider: fontProviders.google(),
-      name: "Outfit",
+      name: "Schibsted Grotesk",
       cssVariable: "--font-sans",
-      weights: [200, 300, 400, 500],
+      weights: [400, 500, 600],
+    },
+    {
+      provider: fontProviders.google(),
+      name: "Red Hat Mono",
+      cssVariable: "--font-mono",
+      weights: [400, 500],
     },
   ],
 });

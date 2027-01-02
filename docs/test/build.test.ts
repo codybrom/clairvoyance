@@ -101,6 +101,12 @@ function discoveryIndex(): DiscoveryIndex {
   return JSON.parse(read(".well-known/agent-skills/index.json"));
 }
 
+function htmlPages(): string[] {
+  return fs
+    .readdirSync(DIST, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith("index.html"));
+}
+
 function canonicalOf(html: string): string | undefined {
   return html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
 }
@@ -186,14 +192,14 @@ test("/contact gives a way to reach the maintainer", () => {
   assert.match(html, /href="mailto:esp@clairvoyance\.fyi"/);
 });
 
-test("site footers link to About, Contact and Privacy", () => {
+test("site footers link to About, the book, Contact and Privacy", () => {
   for (const file of [
     "index.html",
     "skills/index.html",
     "skills/deep-modules/index.html",
   ]) {
     const html = read(file);
-    for (const href of ["/about", "/contact", "/privacy"]) {
+    for (const href of ["/about", "/aposd", "/contact", "/privacy"]) {
       assert.ok(html.includes(`href="${href}"`), `${file} links ${href}`);
     }
   }
@@ -225,6 +231,17 @@ test("every skill page has a Markdown twin with the skill's body", () => {
       !twin.body.includes("\nname: "),
       `${slug}: SKILL.md frontmatter stripped`,
     );
+  }
+});
+
+test("code in a skill shows up on its page exactly as written", () => {
+  for (const slug of skillSlugs) {
+    const source = fs.readFileSync(path.join(SKILLS_DIR, slug, "SKILL.md"), "utf-8");
+    const html = read(`skills/${slug}/index.html`);
+    for (const [, code] of source.matchAll(/`([^`\n]*<[^`\n]*)`/g)) {
+      const escaped = code.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      assert.ok(html.includes(`<code>${escaped}</code>`), `${slug}: ${code}`);
+    }
   }
 });
 
@@ -278,10 +295,7 @@ test("skill twins carry the skill's last commit date", () => {
 });
 
 test("every HTML page in the build has a Markdown twin", () => {
-  const pages = fs
-    .readdirSync(DIST, { recursive: true, encoding: "utf8" })
-    .filter((f) => f.endsWith("index.html"))
-    .map((f) => "/" + f.replace(/index\.html$/, ""));
+  const pages = htmlPages().map((f) => "/" + f.replace(/index\.html$/, ""));
   assert.ok(pages.length > 5);
   for (const page of pages) {
     const twin = (page.replace(/\/$/, "") || "/index") + ".md";
@@ -311,13 +325,34 @@ test("every clairvoyance.fyi link in llms.txt resolves in the build", () => {
   }
 });
 
-test("skill pages advertise their on-site Markdown twin", () => {
+test("every page with a canonical URL advertises its Markdown twin", () => {
+  for (const file of htmlPages()) {
+    const html = read(file);
+    const canonical = canonicalOf(html);
+    if (!canonical) continue;
+    const twin = canonical === `${SITE}/` ? `${SITE}/index.md` : `${canonical}.md`;
+    assert.match(html, new RegExp(`<link rel="alternate" type="text/markdown" href="${RegExp.escape(twin)}"`), file);
+  }
+});
+
+test("skills published outside the plugin need neither its arguments nor its folder", () => {
+  const copies = Object.fromEntries(
+    skillSlugs.flatMap((slug) => [
+      [`${slug}.md`, read(`skills/${slug}.md`)],
+      [`${slug} page`, read(`skills/${slug}/index.html`)],
+    ]),
+  );
+  for (const [name, text] of Object.entries({ ...copies, "llms-full.txt": read("llms-full.txt") })) {
+    assert.ok(!text.includes("$ARGUMENTS"), name);
+    assert.ok(!text.includes("](references/"), name);
+  }
+});
+
+test("skill pages only link to files that exist", () => {
   for (const slug of skillSlugs) {
     const html = read(`skills/${slug}/index.html`);
-    const href = html.match(
-      /<link rel="alternate" type="text\/markdown" href="([^"]+)"/,
-    )?.[1];
-    assert.equal(href, `${SITE}/skills/${slug}.md`, slug);
+    for (const [, file] of html.matchAll(/blob\/main\/(skills\/[^"#]+)"/g))
+      assert.ok(fs.existsSync(path.join(SKILLS_DIR, "..", file)), `${slug}: ${file}`);
   }
 });
 
@@ -404,23 +439,16 @@ test("/install lists every skill with its pillar and a link to its page", () => 
     assert.ok(html.includes(`href="/skills/${slug}"`), slug);
 });
 
-test("the homepage hero links agent chips into /install", () => {
-  const home = read("index.html");
-  const install = read("install/index.html");
-  const chips = [...home.matchAll(/href="\/install#([a-z0-9-]+)"/g)].map(
-    (m) => m[1],
+test("the setup prompt button shows every agent logo", () => {
+  const logos = fs.readdirSync(path.join(ROOT, "src/assets/agents"));
+  const button = read("index.html").match(
+    /<button[^>]*agent-setup-btn[\s\S]*?<\/button>/,
+  )![0];
+  // Three show at a time, and the first three repeat to close the loop.
+  assert.equal(
+    [...button.matchAll(/<svg[^>]*agent-logo/g)].length,
+    logos.length + 3,
   );
-  assert.deepEqual(chips, [
-    "claude-code",
-    "codex",
-    "cursor",
-    "opencode",
-    "antigravity",
-    "skillssh",
-  ]);
-  for (const id of chips) assert.match(install, new RegExp(`id="${id}"`), id);
-  assert.ok(home.includes('href="/install"'), "More… chip");
-  assert.ok(!home.includes("install-box"), "old install box removed");
 });
 
 test("agent chips show a logo for every agent that has one", () => {
@@ -429,22 +457,11 @@ test("agent chips show a logo for every agent that has one", () => {
     .map((f) => f.replace(/\.svg$/, ""));
   assert.ok(logos.length >= 6);
   const install = read("install/index.html");
-  const home = read("index.html");
   const chip = (html: string, href: string) =>
     html.match(new RegExp(`<a href="${href}"[^>]*>([\\s\\S]*?)</a>`))?.[1] ??
     "";
   for (const id of [...logos, "skillssh", "llmstxt"]) {
     assert.match(chip(install, `#${id}`), /<svg/, `/install chip ${id}`);
-  }
-  for (const id of [
-    "claude-code",
-    "codex",
-    "cursor",
-    "opencode",
-    "antigravity",
-    "skillssh",
-  ]) {
-    assert.match(chip(home, `/install#${id}`), /<svg/, `hero chip ${id}`);
   }
 });
 
@@ -1334,6 +1351,21 @@ test("the Worker answers unknown paths with a Markdown 404", async () => {
   assert.equal(res.status, 404);
   assert.equal(res.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.ok((await res.text()).includes(`${SITE}/llms.txt`));
+});
+
+test("the portrait never appears without its credit and license", () => {
+  const pages = skillSlugs.map((slug) => read(`skills/${slug}/index.html`));
+  const count = (html: string, text: string) => html.split(text).length - 1;
+  const uses = pages.map((html) => count(html, 'src="/images/john-ousterhout.webp"'));
+  assert.ok(uses.some((n) => n > 0), "no page shows the portrait");
+  pages.forEach((html, i) => {
+    for (const required of [
+      '<a href="https://www.facesofopensource.com/john-ousterhout/">Faces of Open Source / Peter Adams</a>',
+      '<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/"',
+    ])
+      assert.equal(count(html, required), uses[i], `${skillSlugs[i]}: ${required}`);
+  });
+  assert.ok(read("images/john-ousterhout-LICENSE.txt").includes("Peter Adams"));
 });
 
 test("the Worker passes on a fresh or failed Markdown twin instead of sending HTML", async () => {

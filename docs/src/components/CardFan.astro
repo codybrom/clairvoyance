@@ -1,0 +1,61 @@
+---
+// The five pillar cards held as a hand, in full color, cut off by whatever
+// comes next. Decoration for the end of a page; PillarDeck is the real menu.
+import PillarCard from "./PillarCard.astro";
+import { getSkillsByPillar } from "../utils/skills";
+
+const pillars = getSkillsByPillar();
+const middle = (pillars.length - 1) / 2;
+---
+
+<div class="fan" aria-hidden="true">
+  {
+    pillars.map((p, i) => (
+      <div class="card" style={`--pillar-hue:${p.hue};--from-middle:${i - middle}`}>
+        <PillarCard icon={p.icon} name={p.name} />
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .fan {
+    --card: clamp(6.75rem, 17vw, 15rem);
+    --spread: 11deg;
+    position: relative;
+    height: calc(var(--card) * 1.42);
+    overflow: clip;
+    view-timeline: --fan;
+
+    @media (width <= 44rem) {
+      --spread: 9deg;
+    }
+  }
+
+  .card {
+    --lit: 1;
+    position: absolute;
+    top: calc(var(--card) * 0.1);
+    left: calc(50% - var(--card) / 2);
+    width: var(--card);
+    /* Every card turns around the same point, well below the page. */
+    transform-origin: 50% 320%;
+    rotate: calc(var(--from-middle) * var(--spread));
+  }
+
+  /* The hand opens as it scrolls into view. */
+  @supports (animation-timeline: view()) {
+    .card {
+      animation: open linear backwards;
+      animation-timeline: --fan;
+      animation-range: entry 10% entry 100%;
+    }
+  }
+
+  @keyframes open {
+    from {
+      rotate: calc(var(--from-middle) * 2deg);
+      translate: 0 35%;
+    }
+  }
+</style>

@@ -1,0 +1,54 @@
+---
+// The install step at the end of the skill pages, for people who arrive there
+// first and never see the homepage. It's a full-width band that sits on the
+// footer, so it goes last in the page, outside any .wrap.
+import AgentSetupButton from "./AgentSetupButton.astro";
+import { STOCK } from "../utils/deckArt";
+---
+
+<section class="get" style={`--stock:${STOCK.face}`} aria-labelledby="get-heading">
+  <div class="wrap">
+    <div>
+      <h2 id="get-heading">Hindsight Is Overrated</h2>
+      <p class="lede">
+        Don&rsquo;t wait for a sign. Clairvoyance gives your agent the instinct to question bad
+        code before it haunts you.
+      </p>
+    </div>
+    <div>
+      <AgentSetupButton />
+    </div>
+  </div>
+</section>
+
+<style>
+  .get {
+    /* Dark in both themes, like the deck box. The colors inside follow. */
+    color-scheme: dark;
+    margin-top: clamp(4rem, 9vw, 8rem);
+    padding-block: clamp(2.75rem, 6vw, 4.5rem);
+    background: var(--stock);
+    color: var(--ink);
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.5rem clamp(2rem, 6vw, 5rem);
+    align-items: center;
+
+    @media (width <= 56rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  p {
+    max-width: 34rem;
+    margin-top: 0.75rem;
+  }
+
+  :global(main:has(> .get:last-child) + .site-footer) {
+    margin-top: 0;
+    border-top: 0;
+  }
+</style>

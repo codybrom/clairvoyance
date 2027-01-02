@@ -1,0 +1,56 @@
+---
+// Skills as a list of links, each with the question it asks.
+import type { Skill } from "../utils/skills";
+
+interface Props {
+  skills: Skill[];
+}
+
+const { skills } = Astro.props;
+---
+
+<ul class="skill-rows">
+  {
+    skills.map((s) => (
+      <li>
+        <a href={`/skills/${s.slug}`}>
+          <strong>{s.title}</strong>
+          <span>{s.question}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .skill-rows {
+    list-style: none;
+  }
+
+  li {
+    border-top: 1px solid color-mix(in oklch, currentColor 20%, transparent);
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 0.1rem 1.5rem;
+    padding: 0.9rem 0;
+    text-decoration: none;
+    line-height: 1.45;
+
+    &:hover strong {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    @media (width <= 40rem) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  strong {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+</style>

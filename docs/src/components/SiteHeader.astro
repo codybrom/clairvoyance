@@ -1,0 +1,188 @@
+---
+import { Moon, Sun } from "@lucide/astro";
+import { REPO_URL } from "../utils/site";
+
+const links = [
+  { href: "/skills", label: "Skills" },
+  { href: REPO_URL, label: "GitHub" },
+  { href: "/install", label: "Install", strong: true },
+];
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+---
+
+<header class="site-header">
+  <div class="wrap">
+  <a href="/" class="brand" aria-current={path === "/" ? "page" : undefined}>Clairvoyance</a>
+  <nav aria-label="Main">
+    {
+      links.map((l) => (
+        <a
+          href={l.href}
+          class:list={{ strong: l.strong }}
+          aria-current={path === l.href ? "page" : undefined}
+        >
+          {l.label}
+        </a>
+      ))
+    }
+    <button type="button" class="theme-switch" aria-label="Switch between light and dark" title="Switch between light and dark">
+      <Sun size={19} class="sun" aria-hidden="true" />
+      <Moon size={19} class="moon" aria-hidden="true" />
+    </button>
+  </nav>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+
+  document.querySelector(".theme-switch")!.addEventListener("click", () => {
+    const now = root.dataset.theme ?? (system.matches ? "dark" : "light");
+    const next = now === "dark" ? "light" : "dark";
+    // Choosing what the system already uses goes back to following it.
+    const follow = next === (system.matches ? "dark" : "light");
+    if (follow) delete root.dataset.theme;
+    else root.dataset.theme = next;
+    try {
+      if (follow) localStorage.removeItem("theme");
+      else localStorage.setItem("theme", next);
+    } catch {
+      // Storage is blocked; the choice lasts until the next page.
+    }
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+
+    /* A line under the header once there's page behind it. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 1px;
+      background: var(--rule);
+      opacity: 0;
+    }
+
+    @supports (animation-timeline: scroll()) {
+      &::after {
+        /* Longhands: the build merges the shorthand in a way that drops the timeline. */
+        animation-name: scrolled;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll();
+        animation-range: 0 3rem;
+      }
+    }
+  }
+
+  @keyframes scrolled {
+    to {
+      opacity: 1;
+    }
+  }
+
+  .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 4rem;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand {
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  nav {
+    display: flex;
+    gap: clamp(1rem, 2.4vw, 2rem);
+
+    & a {
+      font-size: 1rem;
+
+      &:hover,
+      &[aria-current] {
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-decoration-color: currentColor;
+        text-underline-offset: 0.4em;
+      }
+    }
+  }
+
+  .theme-switch {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline: -0.75rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--wash);
+    }
+
+    & :global(svg) {
+      grid-area: 1 / 1;
+    }
+
+    /* Shows what you'd switch to. */
+    & :global(.sun) {
+      display: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :global(:root:not([data-theme="light"])) & :global(.sun) {
+        display: block;
+      }
+
+      :global(:root:not([data-theme="light"])) & :global(.moon) {
+        display: none;
+      }
+    }
+
+    :global(:root[data-theme="dark"]) & :global(.sun) {
+      display: block;
+    }
+
+    :global(:root[data-theme="dark"]) & :global(.moon) {
+      display: none;
+    }
+  }
+
+  .strong {
+    font-weight: 600;
+  }
+
+  @media (width <= 40rem) {
+    .wrap {
+      gap: 0.6rem;
+    }
+
+    nav {
+      gap: clamp(0.6rem, 3.4vw, 1rem);
+    }
+  }
+</style>

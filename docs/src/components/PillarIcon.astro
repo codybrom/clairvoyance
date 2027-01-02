@@ -1,0 +1,15 @@
+---
+// A pillar's symbol at text size. The large engraved version is on PillarCard.
+import { Circle, Plus, Diamond, Star, WavesHorizontal as Waves } from "@lucide/astro";
+
+interface Props {
+  icon: string;
+  size?: number;
+  id?: string;
+}
+
+const { icon, size = 18, id } = Astro.props;
+const Icon = ({ Circle, Plus, Diamond, Star, Waves } as Record<string, any>)[icon] ?? Circle;
+---
+
+<Icon size={size} id={id} aria-hidden="true" />

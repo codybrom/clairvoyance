@@ -1,23 +1,13 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import CrystalBall from "../../assets/crystal-ball.svg";
-import { getAllSkills } from "../../utils/skills";
+import GetClairvoyance from "../../components/GetClairvoyance.astro";
+import PillarCard from "../../components/PillarCard.astro";
+import PillarIcon from "../../components/PillarIcon.astro";
+import { skillMarkdown } from "../../utils/markdown";
+import { AUTHOR, REPO_URL, SITE_URL } from "../../utils/site";
+import { skillArticle } from "../../utils/skillArticle";
+import { PILLARS, getAllSkills } from "../../utils/skills";
 import { skillJsonLd } from "../../utils/structured-data";
-import {
-  Circle,
-  Plus,
-  Diamond,
-  Star,
-  WavesHorizontal as Waves,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Pencil,
-  FileText,
-} from "@lucide/astro";
-import { createHighlighter } from "shiki";
-import { Marked } from "marked";
 
 export function getStaticPaths() {
   const skills = getAllSkills();
@@ -28,92 +18,7 @@ export function getStaticPaths() {
 }
 
 const { skill } = Astro.props;
-
-const iconMap = { Circle, Plus, Diamond, Star, Waves } as Record<string, any>;
-const PillarIcon = iconMap[skill.pillarIcon];
-
-// Render markdown with Shiki code highlighting (singleton)
-if (!(globalThis as any).__shikiHighlighter) {
-  (globalThis as any).__shikiHighlighter = createHighlighter({
-    themes: ["github-dark-dimmed"],
-    langs: [
-      "javascript",
-      "typescript",
-      "python",
-      "markdown",
-      "json",
-      "bash",
-      "yaml",
-    ],
-  });
-}
-const highlighter = await (globalThis as any).__shikiHighlighter;
-
-const GITHUB_BASE = `https://github.com/codybrom/clairvoyance/blob/main/skills/${skill.slug}`;
-
-const skillsBySlug = new Map(getAllSkills().map((s) => [s.slug, s]));
-
-const marked = new Marked({
-  renderer: {
-    code({ text, lang }) {
-      const language = lang || "text";
-      try {
-        return highlighter.codeToHtml(text, {
-          lang: language,
-          theme: "github-dark-dimmed",
-        });
-      } catch {
-        return `<pre><code>${text}</code></pre>`;
-      }
-    },
-    link({ href, title, text }) {
-      const isRelative =
-        !href.startsWith("http") &&
-        !href.startsWith("//") &&
-        !href.startsWith("#");
-      const url = isRelative ? `${GITHUB_BASE}/${href}` : href;
-      const titleAttr = title ? ` title="${title}"` : "";
-      return `<a href="${url}"${titleAttr}>${text}</a>`;
-    },
-    codespan({ text }) {
-      const isFilePath =
-        /^[\w./-]+\.\w+$/.test(text) && !text.startsWith("http");
-      if (isFilePath) {
-        return `<a href="${GITHUB_BASE}/${text}" class="code-file-link"><code>${text}</code></a>`;
-      }
-      return `<code>${text}</code>`;
-    },
-    strong({ text }) {
-      const plain =
-        typeof text === "string"
-          ? text
-          : ((text as any)?.raw?.replace(/<[^>]+>/g, "") ?? "");
-      const linked = skillsBySlug.get(plain);
-      if (linked) {
-        return `<a href="/skills/${plain}" class="skill-link" style="--skill-hue:${linked.pillarHue}" data-pillar-icon="${linked.pillarIcon}">${linked.title}</a>`;
-      }
-      return `<strong>${typeof text === "string" ? text : ((text as any)?.raw ?? text)}</strong>`;
-    },
-  },
-});
-
-const descriptionBox = `<div class="skill-description"><span class="skill-description-label">Description for AI Agent:</span><p>${skill.description}</p></div>`;
-const rawHtml = marked.parse(skill.content) as string;
-const htmlContent = rawHtml
-  .replace(/<h1>[^<]*<\/h1>/, descriptionBox)
-  .replace(/<p>When invoked with \$ARGUMENTS[^<]*<\/p>/g, "")
-  .replace(
-    /\s*—\s*([^<,]+),\s*<em>([^<]+)<\/em>/g,
-    "<cite>— $1, <em>$2</em></cite>",
-  )
-  .replace(/<(h[234])>(.*?)<\/\1>/g, (_match, tag, inner) => {
-    const plain = inner.replace(/<[^>]+>/g, "");
-    const id = plain
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-");
-    return `<${tag} id="${id}"><a href="#${id}" class="heading-link">${inner}</a></${tag}>`;
-  });
+const { html, toc } = skillArticle(skill);
 
 // Find prev/next across all skills (wraps around)
 const allSkills = getAllSkills();
@@ -129,137 +34,90 @@ const lastUpdated = skill.lastUpdated
 const prevSkill =
   allSkills[(currentIndex - 1 + allSkills.length) % allSkills.length];
 const nextSkill = allSkills[(currentIndex + 1) % allSkills.length];
+
+const skillUrl = `${SITE_URL}/skills/${skill.slug}`;
+const shareText = encodeURIComponent(`${skill.title} — Clairvoyance skill for AI coding agents`);
+const shareTextAndUrl = `${shareText}${encodeURIComponent(`\n${skillUrl}`)}`;
+const shareLinks = [
+  { name: "Bluesky", href: `https://bsky.app/intent/compose?text=${shareTextAndUrl}` },
+  { name: "Threads", href: `https://www.threads.net/intent/post?text=${shareTextAndUrl}` },
+  { name: "Twitter", href: `https://x.com/intent/tweet?text=${shareText}&url=${encodeURIComponent(skillUrl)}` },
+];
 ---
 
 <Layout
   title={`${skill.title} — Clairvoyance`}
   description={skill.description}
-  canonical={`https://clairvoyance.fyi/skills/${skill.slug}`}
-  alternateMarkdown={`https://clairvoyance.fyi/skills/${skill.slug}.md`}
+  canonical={skillUrl}
   type="article"
-  author="Cody Bromley"
+  author={AUTHOR.name}
   modifiedTime={skill.lastUpdated ?? undefined}
   jsonLd={skillJsonLd(skill)}
 >
-  <article class="skill-page">
-    <nav class="skill-nav">
-      <a href="/" class="brand-link">
-        <CrystalBall width="20" height="20" />
-        <span>Clairvoyance</span>
+  <div class="skill-page wrap" style={`--pillar-hue: ${skill.pillarHue};`}>
+    <aside>
+      <a class="pillar-card" href={`/skills#${skill.pillar.toLowerCase()}`} aria-label={`${skill.pillar} skills`}>
+        <PillarCard icon={skill.pillarIcon} name={skill.pillar} />
       </a>
-      <button class="copy-md-btn">
-        <Copy size={14} />
-        <span>Copy as Markdown</span>
-      </button>
-      <div id="skill-md" hidden set:text={skill.content} />
-    </nav>
+      <div class="tools">
+        <button type="button" class="copy-btn" data-copy={skillMarkdown(skill)}>Copy as Markdown</button>
+        <nav class="toc" aria-label="On this page">
+          <ul>
+            {
+              toc.map((h) => (
+                <li class={`level-${h.level}`}>
+                  <a href={`#${h.id}`} set:html={h.html} />
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <ul>
+          <li>
+            <a href={`${REPO_URL}/edit/main/skills/${skill.slug}/SKILL.md`}>Edit on GitHub</a>
+          </li>
+          <li><a href="/llms.txt">llms.txt</a></li>
+        </ul>
+        {lastUpdated && <p>Updated {lastUpdated}</p>}
+      </div>
+    </aside>
 
-    <div class="skill-header">
-      <span class="pillar-badge" style={`--pillar-hue: ${skill.pillarHue};`}>
-        {PillarIcon && <PillarIcon size={14} />}
-        {skill.pillar}
-      </span>
-      <h1 class="skill-title">{skill.title}</h1>
-      {lastUpdated && <span class="skill-updated">Updated {lastUpdated}</span>}
-    </div>
+    <article>
+      <h1>{skill.title}</h1>
+      <div class="skill-content" set:html={html} />
 
-    <div class="skill-content" set:html={htmlContent} />
+      <section class="share" aria-labelledby="share-heading">
+        <h2 id="share-heading">Share this skill</h2>
+        <div>
+          {
+            shareLinks.map(({ name, href }) => (
+              <a class="btn-quiet" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name} (opens in new tab)`}>
+                {name}
+              </a>
+            ))
+          }
+          <button type="button" class="btn-quiet" data-copy={skillUrl}>Copy link</button>
+        </div>
+      </section>
 
-    <style is:inline>
-      .heading-link,
-      .heading-link:visited,
-      .heading-link:focus,
-      .heading-link:active {
-        color: inherit;
-        text-decoration: none;
-        border-bottom: none;
-        outline: none;
-      }
-      .heading-link:hover {
-        color: var(--gold);
-      }
-    </style>
-
-    <div class="skill-footer-links">
-      <a
-        href={`https://github.com/codybrom/clairvoyance/edit/main/skills/${skill.slug}/SKILL.md`}
-        class="footer-link"
-      >
-        <Pencil size={14} />
-        Edit on GitHub
-      </a>
-      <a href="/llms.txt" class="footer-link">
-        <FileText size={14} />
-        llms.txt
-      </a>
-      <span class="share-group">
-        <span class="share-label">Share:</span>
-        <a
-          href={`https://bsky.app/intent/compose?text=${encodeURIComponent(`${skill.title} — Clairvoyance skill for AI coding agents\nhttps://clairvoyance.fyi/skills/${skill.slug}`)}`}
-          class="share-link"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Share on Bluesky (opens in new tab)">Bluesky</a
-        >
-        <span class="share-sep">·</span>
-        <a
-          href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`${skill.title} — Clairvoyance skill for AI coding agents\nhttps://clairvoyance.fyi/skills/${skill.slug}`)}`}
-          class="share-link"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Share on Threads (opens in new tab)">Threads</a
-        >
-        <span class="share-sep">·</span>
-        <a
-          href={`https://x.com/intent/tweet?text=${encodeURIComponent(`${skill.title} — Clairvoyance skill for AI coding agents`)}&url=${encodeURIComponent(`https://clairvoyance.fyi/skills/${skill.slug}`)}`}
-          class="share-link"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Share on Twitter (opens in new tab)">Twitter</a
-        >
-      </span>
-    </div>
-
-    <nav class="skill-pager">
-      <a href={`/skills/${prevSkill.slug}`} class="pager-link pager-prev">
-        <ChevronLeft size={16} />
-        <span>
+      <nav class="pager" aria-label="More skills">
+        <a href={`/skills/${prevSkill.slug}`} style={`--pillar-hue: ${prevSkill.pillarHue};`}>
           <small>Previous</small>
-          {prevSkill.title}
-        </span>
-      </a>
-      <a href={`/skills/${nextSkill.slug}`} class="pager-link pager-next">
-        <span>
+          <span><PillarIcon icon={prevSkill.pillarIcon} />{prevSkill.title}</span>
+        </a>
+        <a href={`/skills/${nextSkill.slug}`} style={`--pillar-hue: ${nextSkill.pillarHue};`}>
           <small>Next</small>
-          {nextSkill.title}
-        </span>
-        <ChevronRight size={16} />
-      </a>
-    </nav>
-  </article>
-
-  <div class="pillar-icon-sprites" aria-hidden="true">
-    <Star id="pillar-icon-Star" />
-    <Plus id="pillar-icon-Plus" />
-    <Circle id="pillar-icon-Circle" />
-    <Diamond id="pillar-icon-Diamond" />
-    <Waves id="pillar-icon-Waves" />
+          <span><PillarIcon icon={nextSkill.pillarIcon} />{nextSkill.title}</span>
+        </a>
+      </nav>
+    </article>
   </div>
 
-  <footer class="skill-page-footer">
-    <a href="https://github.com/codybrom/clairvoyance" class="footer-star-btn">
-      <Star size={16} />
-      Star Clairvoyance on GitHub
-    </a>
-    <p>
-      <a href="https://github.com/codybrom/clairvoyance">Clairvoyance</a> · <a
-        href="/about">About</a
-      > · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a
-      > · <a href="https://github.com/codybrom/clairvoyance/blob/main/LICENSE"
-        >MIT License</a
-      > · © 2026 <a href="https://github.com/codybrom">Cody Bromley</a>
-    </p>
-  </footer>
+  <div class="sr-only" aria-hidden="true">
+    {PILLARS.map((p) => <PillarIcon icon={p.icon} id={`pillar-icon-${p.icon}`} />)}
+  </div>
+
+  <GetClairvoyance />
 </Layout>
 
 <script>
@@ -279,519 +137,509 @@ const nextSkill = allSkills[(currentIndex + 1) % allSkills.length];
       link.prepend(icon);
     });
 
-  const btn = document.querySelector<HTMLButtonElement>(".copy-md-btn");
-  btn?.addEventListener("click", async () => {
-    const md = document.getElementById("skill-md")?.textContent;
-    if (!md) return;
-    await navigator.clipboard.writeText(md);
-    const label = btn.querySelector("span");
-    if (label) {
-      const orig = label.textContent;
-      label.textContent = "Copied!";
-      setTimeout(() => (label.textContent = orig), 1800);
-    }
-  });
-</script>
+  // Mark the section you're reading in the "On this page" nav.
+  const toc = document.querySelector<HTMLElement>(".toc");
+  const entries = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")].map((link) => ({
+    link,
+    heading: document.getElementById(link.hash.slice(1))!,
+  }));
 
-<style>
-  .skill-page {
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 2rem clamp(1.5rem, 5vw, 3rem) 4rem;
-    background: oklch(0.17 0.05 290);
-    border-left: 1px solid oklch(1 0 0 / 0.03);
-    border-right: 1px solid oklch(1 0 0 / 0.03);
-    min-height: 100vh;
+  // A clicked section stays marked until you scroll: near the end of the page
+  // its heading can't reach the top, and position alone would mark another.
+  let clicked: (typeof entries)[number] | undefined;
+  for (const e of entries) {
+    e.link.addEventListener("click", () => {
+      clicked = e;
+      markCurrent();
+    });
+  }
+  for (const type of ["wheel", "touchmove", "keydown"]) {
+    addEventListener(type, () => (clicked = undefined), { passive: true });
   }
 
-  .skill-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.5rem 0 2.5rem;
-    border-bottom: 1px solid oklch(1 0 0 / 0.06);
-    margin-bottom: 2.5rem;
-  }
-
-  .brand-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    border-bottom: none;
-    transition: opacity 0.2s;
-
-    & :global(svg) {
-      width: 36px;
-      height: 36px;
-      filter: drop-shadow(0 0 12px oklch(0.75 0.12 75 / 0.3));
-    }
-
-    & span {
-      font-family: var(--font-display);
-      font-size: 1.7rem;
-      color: var(--text);
-    }
-
-    &:hover {
-      opacity: 0.8;
-    }
-  }
-
-  .skill-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-bottom: 2rem;
-  }
-
-  .skill-title {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2rem, 5vw, 2.8rem);
-    line-height: 1.15;
-  }
-
-  .pillar-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-family: var(--font-code);
-    font-size: 0.75rem;
-    color: oklch(0.78 0.1 var(--pillar-hue));
-    letter-spacing: 0.05em;
-    width: fit-content;
-  }
-
-  .skill-updated {
-    font-family: var(--font-code);
-    font-size: 0.75rem;
-    color: var(--text-dim);
-    letter-spacing: 0.03em;
-  }
-
-  .copy-md-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-left: auto;
-    background: oklch(0.75 0.12 75 / 0.08);
-    border: 1px solid oklch(0.75 0.12 75 / 0.15);
-    color: var(--gold);
-    font-family: var(--font-code);
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    padding: 0.45rem 0.85rem;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    transition:
-      background 0.2s,
-      color 0.2s,
-      border-color 0.2s;
-
-    &:hover {
-      background: oklch(0.75 0.12 75 / 0.15);
-      color: var(--gold);
-      border-color: oklch(0.75 0.12 75 / 0.3);
-    }
-  }
-
-  .skill-content :global(.skill-description) {
-    margin-bottom: 2.5rem;
-    padding: 1.25rem 1.5rem;
-    background: transparent;
-    border: none;
-    border-left: 3px solid oklch(0.6 0.08 75 / 0.4);
-    padding-right: 0;
-  }
-
-  .skill-content :global(.skill-description-label) {
-    display: block;
-    font-family: var(--font-code);
-    font-size: 0.7rem;
-    color: var(--gold);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 0.5rem;
-  }
-
-  .skill-content :global(.skill-description p) {
-    font-family: var(--font-code);
-    font-weight: 300;
-    font-size: 0.82rem;
-    line-height: 1.7;
-    color: var(--text-mid);
-    margin: 0;
-  }
-
-  .skill-content :global(.skill-link) {
-    --skill-hue: 75;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3em;
-    font-family: var(--font-code);
-    font-size: 0.82em;
-    line-height: 1;
-    color: oklch(0.78 0.1 var(--skill-hue));
-    text-decoration: none;
-    padding: 0.2em 0.5em 0.2em 0.35em;
-    background: oklch(0.5 0.08 var(--skill-hue) / 0.12);
-    border: 1px solid oklch(0.5 0.08 var(--skill-hue) / 0.25);
-    border-radius: 4px;
-    vertical-align: -0.15em;
-    transition:
-      background 0.2s,
-      border-color 0.2s;
-
-    &:hover {
-      background: oklch(0.5 0.08 var(--skill-hue) / 0.2);
-      border-color: oklch(0.5 0.08 var(--skill-hue) / 0.4);
-    }
-  }
-
-  .skill-content :global(.skill-link-icon) {
-    flex-shrink: 0;
-    width: 0.9em;
-    height: 0.9em;
-  }
-
-  .skill-content :global(.code-file-link) {
-    text-decoration: none;
-    border-bottom: 1px dashed oklch(0.75 0.12 75 / 0.3);
-    transition: border-color 0.2s;
-
-    &:hover {
-      border-bottom-color: var(--gold);
-    }
-  }
-
-  /* ═══════ MARKDOWN CONTENT ═══════ */
-
-  .skill-content :global(h2) {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 1.6rem;
-    margin-top: 3rem;
-    margin-bottom: 1rem;
-    color: var(--text);
-  }
-
-  .skill-content :global(h3) {
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 1.15rem;
-    margin-top: 2rem;
-    margin-bottom: 0.75rem;
-    color: var(--text);
-  }
-
-  .skill-content :global(h4) {
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 1rem;
-    margin-top: 1.5rem;
-    margin-bottom: 0.5rem;
-    color: var(--text);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-size: 0.85rem;
-  }
-
-  .skill-content :global(p) {
-    font-weight: 300;
-    font-size: 1rem;
-    line-height: 1.75;
-    color: var(--text);
-    margin-bottom: 1rem;
-  }
-
-  .skill-content :global(ul),
-  .skill-content :global(ol) {
-    margin: 0 0 1.25rem 1.25rem;
-    line-height: 1.7;
-    color: var(--text);
-    font-weight: 300;
-  }
-
-  .skill-content :global(li) {
-    margin-bottom: 0.35rem;
-  }
-
-  .skill-content :global(li > ul),
-  .skill-content :global(li > ol) {
-    margin-top: 0.35rem;
-    margin-bottom: 0;
-  }
-
-  .skill-content :global(strong) {
-    font-weight: 500;
-    color: var(--text);
-  }
-
-  .skill-content :global(em) {
-    font-style: italic;
-    color: var(--gold-dim);
-  }
-
-  .skill-content :global(code) {
-    font-family: var(--font-code);
-    font-size: 0.88em;
-    background: oklch(0.22 0.04 290);
-    padding: 0.15em 0.4em;
-    border-radius: 4px;
-    color: var(--lavender);
-  }
-
-  .skill-content :global(pre) {
-    background: oklch(0.18 0.04 290);
-    border: 1px solid oklch(1 0 0 / 0.06);
-    border-radius: var(--radius-sm);
-    padding: 1.25rem;
-    overflow-x: auto;
-    margin: 1.5rem 0;
-    font-size: 0.88rem;
-    line-height: 1.6;
-  }
-
-  .skill-content :global(pre code) {
-    background: none;
-    padding: 0;
-    border-radius: 0;
-    font-size: inherit;
-    color: inherit;
-  }
-
-  .skill-content :global(blockquote) {
-    border-left: 3px solid var(--gold-dim);
-    padding-left: 1.25rem;
-    margin: 1.5rem 0;
-    color: var(--text-mid);
-    font-style: italic;
-  }
-
-  .skill-content :global(blockquote cite) {
-    display: block;
-    font-style: normal;
-    font-size: 0.8rem;
-    color: oklch(0.78 0.06 75);
-    margin-top: 0.5rem;
-  }
-
-  .skill-content :global(hr) {
-    border: none;
-    border-top: 1px solid oklch(1 0 0 / 0.06);
-    margin: 2.5rem 0;
-  }
-
-  .skill-content :global(table) {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1.5rem 0;
-    font-size: 0.9rem;
-  }
-
-  .skill-content :global(th) {
-    text-align: left;
-    font-weight: 500;
-    padding: 0.6rem 0.75rem;
-    border-bottom: 2px solid oklch(1 0 0 / 0.1);
-    color: var(--gold-dim);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .skill-content :global(td) {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid oklch(1 0 0 / 0.04);
-    font-weight: 300;
-    line-height: 1.6;
-  }
-
-  /* ═══════ FOOTER LINKS ═══════ */
-
-  .skill-footer-links {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-    margin-top: 3rem;
-    padding: 1.25rem 0;
-    border-top: 1px solid oklch(1 0 0 / 0.06);
-  }
-
-  .footer-link,
-  .share-label,
-  .share-sep,
-  .share-link {
-    font-family: var(--font-code);
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    letter-spacing: 0.03em;
-    line-height: 1;
-  }
-
-  .footer-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    border-bottom: none;
-    transition: color 0.2s;
-
-    &:hover {
-      color: var(--gold);
-    }
-
-    & :global(svg) {
-      flex-shrink: 0;
-    }
-  }
-
-  .share-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
-  }
-
-  .share-sep {
-    opacity: 0.4;
-  }
-
-  .share-link {
-    border-bottom: none;
-    transition: color 0.2s;
-
-    &:hover {
-      color: var(--gold);
-    }
-  }
-
-  /* ═══════ PREV / NEXT PAGER ═══════ */
-
-  .skill-pager {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid oklch(1 0 0 / 0.06);
-  }
-
-  .pager-link {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid oklch(1 0 0 / 0.08);
-    border-radius: var(--radius-sm);
-    border-bottom: 1px solid oklch(1 0 0 / 0.08);
-    text-decoration: none;
-    min-width: 0;
-    transition:
-      border-color 0.2s,
-      background 0.2s;
-
-    &:hover {
-      border-color: oklch(0.75 0.12 75 / 0.3);
-      background: oklch(0.75 0.12 75 / 0.04);
-    }
-
-    & small {
-      display: block;
-      font-family: var(--font-code);
-      font-size: 0.7rem;
-      color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 0.15rem;
-    }
-
-    & span {
-      font-size: 0.9rem;
-      color: var(--text);
-      font-weight: 400;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    & :global(svg) {
-      flex-shrink: 0;
-    }
-  }
-
-  .pager-next {
-    text-align: right;
-    justify-content: flex-end;
-  }
-
-  @media (width <= 480px) {
-    .skill-footer-links {
-      justify-content: center;
-    }
-    .share-group {
-      display: flex;
-      width: 100%;
-      margin-left: 0;
-      justify-content: center;
-    }
-  }
-
-  .pillar-icon-sprites {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  /* ═══════ PAGE FOOTER ═══════ */
-
-  .skill-page-footer {
-    max-width: 780px;
-    margin: 0 auto;
-    text-align: center;
-    padding: 2.5rem clamp(1.5rem, 5vw, 3rem);
-    border-top: 1px solid oklch(1 0 0 / 0.03);
-
-    & p {
-      font-size: 0.75rem;
-      color: var(--text-mid);
-      font-weight: 300;
-    }
-
-    & p a {
-      color: var(--text-mid);
-      border-bottom: none;
-
-      &:hover {
-        color: var(--gold);
+  function markCurrent() {
+    if (!toc || !toc.offsetParent) return;
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    // 112px is just below where a heading lands under the sticky header.
+    const passed = entries.filter((e) => e.heading.getBoundingClientRect().top < 112);
+    const current = clicked ?? (atEnd ? entries.at(-1) : passed.at(-1));
+    for (const e of entries) {
+      if (e !== current) e.link.removeAttribute("aria-current");
+      else if (!e.link.hasAttribute("aria-current")) {
+        e.link.setAttribute("aria-current", "location");
+        // Keep it visible when the list itself scrolls, without moving the page.
+        const top = e.link.offsetTop;
+        if (top < toc.scrollTop || top + e.link.offsetHeight > toc.scrollTop + toc.clientHeight) {
+          toc.scrollTop = top - toc.clientHeight / 2;
+        }
       }
     }
   }
 
-  .footer-star-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-body);
-    font-weight: 400;
-    font-size: 0.9rem;
-    color: var(--gold);
-    padding: 0.65rem 1.25rem;
-    border: 1px solid oklch(0.75 0.12 75 / 0.2);
-    border-radius: 8px;
-    margin-bottom: 1.5rem;
-    transition:
-      border-color 0.3s,
-      color 0.3s,
-      background 0.3s;
+  let queued = false;
+  addEventListener(
+    "scroll",
+    () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        markCurrent();
+      });
+    },
+    { passive: true },
+  );
+  markCurrent();
+</script>
+
+<style>
+  .skill-page {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 46rem);
+    gap: 2rem clamp(2.5rem, 6vw, 6rem);
+    padding-top: clamp(1.5rem, 4vw, 3.5rem);
+
+    @media (width <= 56rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  aside {
+    --lit: 1;
+
+    /* On phones the card stays on top and the links move below the article. */
+    @media (width <= 56rem) {
+      display: contents;
+    }
+  }
+
+  .pillar-card {
+    display: block;
+    width: 11rem;
+    text-decoration: none;
+    transform: rotate(-3deg);
+    transition: transform 0.5s var(--ease);
 
     &:hover {
-      color: var(--gold);
-      border-color: oklch(0.75 0.12 75 / 0.4);
-      background: oklch(0.75 0.12 75 / 0.06);
+      transform: translateY(-0.4rem) rotate(-1deg);
+    }
+
+    @media (width <= 56rem) {
+      width: 6.5rem;
+    }
+  }
+
+  /* The card scrolls away; the nav and links stay with you. */
+  .tools {
+    position: sticky;
+    top: 5.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-height: calc(100dvh - 7rem);
+    margin-top: 2.25rem;
+    font-size: 1rem;
+
+    & ul {
+      list-style: none;
+      margin: 0.75rem 0;
+    }
+
+    & li a {
+      display: inline-block;
+      padding: 0.3rem 0;
+    }
+
+    & p {
+      color: var(--muted);
+    }
+
+    @media (width <= 56rem) {
+      position: static;
+      order: 1;
+      max-height: none;
+      margin-top: 0;
+    }
+  }
+
+  .tools .toc {
+    position: relative;
+    min-height: 6rem;
+    margin-top: 1rem;
+    padding-right: 0.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    & ul {
+      margin: 0;
+    }
+
+    & a {
+      display: block;
+      padding: 0.28rem 0;
+      line-height: 1.35;
+      color: var(--muted);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+
+      &[aria-current] {
+        font-weight: 600;
+        color: var(--accent);
+      }
+    }
+
+    & .level-2 a {
+      color: var(--ink);
+
+      &[aria-current] {
+        color: var(--accent);
+      }
+    }
+
+    & .level-3 {
+      padding-left: 0.9rem;
+      font-size: 0.9375rem;
+    }
+
+    @media (width <= 56rem) {
+      display: none;
+    }
+  }
+
+  h1 {
+    margin-bottom: 1.75rem;
+  }
+
+  .skill-content {
+    & :global(.skill-description) {
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 2.5rem;
+      border-radius: var(--radius);
+      background: var(--tint);
+      color: var(--on-tint);
+    }
+
+    & :global(.skill-description-label) {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    & :global(.skill-description p) {
+      margin: 0;
+    }
+
+    & :global(h2) {
+      font-size: 1.875rem;
+      margin: 3.25rem 0 0.9rem;
+    }
+
+    & :global(h3) {
+      font-size: 1.375rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 2.25rem 0 0.6rem;
+    }
+
+    & :global(h4) {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin: 1.75rem 0 0.4rem;
+    }
+
+    & :global(.heading-link) {
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    & :global(p),
+    & :global(ul),
+    & :global(ol) {
+      margin-bottom: 1.1rem;
+    }
+
+    & :global(ul),
+    & :global(ol) {
+      padding-left: 1.35rem;
+    }
+
+    & :global(li) {
+      margin-bottom: 0.4rem;
+    }
+
+    /* Browsers space list numbers as tabular figures, which leaves "1 ." here. */
+    & :global(ol) {
+      padding-left: 1.6rem;
+    }
+
+    & :global(li::marker) {
+      font-variant-numeric: normal;
+    }
+
+    & :global(li > ul),
+    & :global(li > ol) {
+      margin: 0.4rem 0 0;
+    }
+
+    & :global(strong) {
+      font-weight: 600;
+    }
+
+    & :global(code) {
+      font-size: 0.92em;
+      padding: 0.1em 0.3em;
+      border-radius: 4px;
+      background: var(--wash);
+      overflow-wrap: anywhere;
+    }
+
+    & :global(pre) {
+      margin: 1.5rem 0;
+      padding: 1.1rem 1.25rem;
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--paper) !important;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    & :global(pre code) {
+      padding: 0;
+      background: none;
+      font-size: inherit;
+      overflow-wrap: normal;
+    }
+
+    & :global(blockquote) {
+      margin: 2rem 0;
+      font-size: 1.3125rem;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+    }
+
+    & :global(cite) {
+      display: block;
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      font-style: normal;
+      letter-spacing: 0;
+      color: var(--muted);
+    }
+
+    & :global(.john-says) {
+      display: grid;
+      container-type: inline-size;
+      grid-template-columns: 42% minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto;
+      column-gap: 1.5rem;
+      margin: 2.5rem 0;
+      padding-right: 1.25rem;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: var(--fill);
+      color: var(--on-fill);
+    }
+
+    /* Shot on white, so multiplying leaves just John on the color. */
+    & :global(.john-says img) {
+      grid-row: 1 / -1;
+      align-self: end;
+      width: 100%;
+      height: auto;
+      margin-top: 0.75rem;
+      mix-blend-mode: multiply;
+    }
+    & :global(.john-says img::selection) {
+      background: transparent;
+    }
+
+    & :global(.john-says blockquote) {
+      grid-row: 1;
+      align-self: center;
+      margin: 1.25rem 0 1rem;
+      font-family: var(--font-display);
+      font-size: calc(var(--quote-fit) * 0.41cqi);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-wrap: pretty;
+      /* Hangs the opening quote mark. */
+      text-indent: -0.42em;
+    }
+
+    & :global(.john-says figcaption) {
+      grid-row: 2;
+      font-size: 0.9375rem;
+      line-height: 1.4;
+    }
+
+    & :global(.john-says cite) {
+      display: inline;
+      margin: 0;
+      font-size: inherit;
+      font-style: italic;
+      color: inherit;
+    }
+
+    & :global(.john-says .photo-credit) {
+      grid-row: 3;
+      margin: 0.25rem 0 0.875rem;
+      font-size: 0.6875rem;
+      line-height: 1.4;
+    }
+
+    & :global(.john-says a) {
+      color: inherit;
+      text-decoration: none;
+      border: 0;
+    }
+    & :global(.john-says a:hover) {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 40rem) {
+      & :global(.john-says) {
+        grid-template-columns: 9.5rem minmax(0, 1fr);
+        grid-template-rows: auto 1fr auto;
+        column-gap: 0.875rem;
+        padding-right: 1rem;
+      }
+      & :global(.john-says blockquote) {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        margin: 1.25rem 0 0 1.625rem;
+        font-size: calc(var(--quote-fit) * 0.72cqi);
+      }
+      & :global(.john-says img) {
+        grid-row: 2 / -1;
+      }
+      & :global(.john-says figcaption) {
+        grid-row: 2;
+        align-self: end;
+      }
+      & :global(.john-says .photo-credit) {
+        grid-row: 3;
+        margin-top: 0.5rem;
+      }
+    }
+
+    & :global(hr) {
+      margin: 2.5rem 0;
+      border: 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    & :global(table) {
+      display: block;
+      width: 100%;
+      margin: 1.5rem 0;
+      overflow-x: auto;
+      border-collapse: collapse;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    & :global(th) {
+      padding: 0.5rem 1rem 0.5rem 0;
+      border-bottom: 1.5px solid var(--ink);
+      font-weight: 600;
+      text-align: left;
+      vertical-align: bottom;
+    }
+
+    & :global(td) {
+      min-width: 7rem;
+      padding: 0.6rem 1rem 0.6rem 0;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+
+    & :global(.skill-link) {
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    & :global(.skill-link-icon) {
+      width: 0.95em;
+      height: 0.95em;
+      margin-right: 0.3em;
+      vertical-align: -0.1em;
+    }
+  }
+
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-top: 4rem;
+
+    & h2 {
+      font-size: 1.5rem;
+    }
+
+    & div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.625rem;
+    }
+
+    @media (max-width: 40rem) {
+      & div {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+      }
+    }
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+    border-top: 1.5px solid var(--ink);
+
+    & a {
+      padding: 1.1rem 0;
+      text-decoration: none;
+
+      &:last-child {
+        text-align: right;
+      }
+
+      &:hover span {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    & small {
+      display: block;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    & span {
+      font-size: 1.1875rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    & :global(svg) {
+      display: inline;
+      margin-right: 0.45rem;
+      vertical-align: -0.12em;
+      color: var(--accent);
     }
   }
 </style>

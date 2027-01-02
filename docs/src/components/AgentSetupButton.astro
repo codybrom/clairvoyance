@@ -1,98 +1,135 @@
 ---
 // Copies a prompt that has the user's agent fetch /agent-setup.md and run the
 // install itself: the hands-off alternative to following /install by hand.
+// Three logos show at a time and slide along, to say it works with any agent.
+import { Check } from "@lucide/astro";
 import AgentLogo from "./AgentLogo.astro";
 import { AGENT_SETUP_PROMPT } from "../utils/site";
+
+// The slide keyframes move one logo at a time, so they need a step per logo.
+const AGENTS = ["claude-code", "codex", "cursor", "opencode", "antigravity", "github-copilot-cli"];
+const SHOWN = 3;
+// The first few again at the end, so the loop has no visible seam.
+const strip = [...AGENTS, ...AGENTS.slice(0, SHOWN)];
 ---
 
 <div class="agent-setup">
-  <button type="button" class="agent-setup-btn" data-prompt={AGENT_SETUP_PROMPT} title={AGENT_SETUP_PROMPT}>
-    <span class="label">Set up with your agent</span>
-    <span class="icons" aria-hidden="true">
-      {["claude-code", "codex", "cursor", "opencode"].map((id) => <AgentLogo id={id} />)}
+  <button type="button" class="btn agent-setup-btn" data-prompt={AGENT_SETUP_PROMPT} title={AGENT_SETUP_PROMPT}>
+    <span class="logos" aria-hidden="true">
+      <span class="strip">
+        {strip.map((id) => <AgentLogo id={id} />)}
+      </span>
     </span>
-    <span class="sr-only">Copies a setup prompt for your AI coding tool</span>
+    <Check class="done" size={20} aria-hidden="true" />
+    <span class="label" aria-live="polite">Copy the setup prompt</span>
   </button>
-  <p class="agent-setup-status" aria-live="polite"></p>
+  <p class="status" aria-live="polite"></p>
 </div>
 
 <script>
   document.querySelectorAll<HTMLButtonElement>(".agent-setup-btn").forEach((button) => {
-    const label = button.querySelector(".label")!;
-    const status = button.parentElement!.querySelector(".agent-setup-status")!;
+    const status = button.parentElement!.querySelector<HTMLElement>(".status")!;
+    const label = button.querySelector<HTMLElement>(".label")!;
+    const original = label.textContent;
     button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(button.dataset.prompt ?? "");
-      label.textContent = "Copied! Paste it into your agent";
-      status.textContent = "Setup prompt copied to the clipboard.";
-      setTimeout(() => {
-        label.textContent = "Set up with your agent";
+      const prompt = button.dataset.prompt!;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        label.textContent = "Copied. Now paste it in";
+        button.classList.add("copied");
         status.textContent = "";
-      }, 2400);
+        setTimeout(() => {
+          label.textContent = original;
+          button.classList.remove("copied");
+        }, 2600);
+      } catch {
+        status.textContent = `Your browser blocked the copy. Paste this into your agent: ${prompt}`;
+      }
     });
   });
 </script>
 
 <style>
-  .agent-setup {
-    position: relative;
-    z-index: 1;
-  }
-
   .agent-setup-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-family: var(--font-body);
+    min-width: min(20.25rem, 100%);
+
+    & :global(.done) {
+      display: none;
+    }
+
+    &.copied :global(.done) {
+      display: block;
+    }
+
+    &.copied .logos {
+      display: none;
+    }
+  }
+
+  .logos {
+    --slot: 1.75rem;
+    width: calc(3 * var(--slot));
+    flex-shrink: 0;
+    overflow: hidden;
+    /* Logos fade at the edges as they slide in and out. */
+    mask-image: linear-gradient(90deg, transparent, #000 4.5%, #000 95.5%, transparent);
+  }
+
+  .strip {
+    display: flex;
+    width: max-content;
+    animation: slide 12s var(--ease) infinite;
+
+    & :global(.agent-logo) {
+      width: var(--slot);
+      height: 1.25rem;
+      padding-inline: 0.25rem;
+    }
+  }
+
+  .agent-setup-btn:is(:hover, :focus-visible) .strip {
+    animation-play-state: paused;
+  }
+
+  /* Each step rests, then moves along by one logo. */
+  @keyframes slide {
+    0%,
+    12% {
+      translate: 0;
+    }
+    16.667%,
+    28.667% {
+      translate: calc(-1 * var(--slot));
+    }
+    33.333%,
+    45.333% {
+      translate: calc(-2 * var(--slot));
+    }
+    50%,
+    62% {
+      translate: calc(-3 * var(--slot));
+    }
+    66.667%,
+    78.667% {
+      translate: calc(-4 * var(--slot));
+    }
+    83.333%,
+    95.333% {
+      translate: calc(-5 * var(--slot));
+    }
+    100% {
+      translate: calc(-6 * var(--slot));
+    }
+  }
+
+  .status {
+    max-width: 26rem;
     font-size: 1rem;
-    font-weight: 500;
-    color: var(--ink);
-    background: var(--gold);
-    border: none;
-    border-radius: 999px;
-    padding: 0.7rem 0.8rem 0.7rem 1.4rem;
-    cursor: pointer;
-    transition:
-      background 0.3s,
-      box-shadow 0.3s,
-      translate 0.3s;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 
-    &:hover {
-      background: oklch(0.8 0.12 75);
-      box-shadow: 0 0 40px oklch(0.75 0.12 75 / 0.25);
-      translate: 0 -1px;
+    &:not(:empty) {
+      margin-top: 0.75rem;
     }
-
-    &:focus-visible {
-      outline: 2px solid var(--text);
-      outline-offset: 3px;
-    }
-  }
-
-  .icons {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    background: var(--ink);
-    color: var(--text);
-    border-radius: 999px;
-    padding: 0.3rem 0.55rem;
-    font-size: 0.95rem;
-  }
-
-  .agent-setup-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

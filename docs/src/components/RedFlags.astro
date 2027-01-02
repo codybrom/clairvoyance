@@ -1,0 +1,189 @@
+---
+// Six of the red flags the skills check for, each pointed out on a few lines
+// of code. The names match skills/red-flags, and each color is the pillar of
+// the skill that flag leads to.
+import { PILLARS } from "../utils/skills";
+
+interface Flag {
+  name: string;
+  /** The skill that looks into it. */
+  skill: string;
+  /** Pseudocode, so it reads the same whatever you write. Lines that start
+   * with "!" are the problem, and nothing else in the snippet should be one. */
+  code: string[];
+  why: string;
+}
+
+const flags: Flag[] = [
+  {
+    name: "Special-General Mixture",
+    skill: "general-vs-special",
+    code: ["price(order)", '!  if order.customer == "Norwell"', "!    return 0", "  return order.total"],
+    why: "One customer&rsquo;s deal now lives in everyone&rsquo;s pricing. The next deal is another if.",
+  },
+  {
+    name: "Comment Repeats Code",
+    skill: "comments-docs",
+    code: ["!// set the timeout to 30", "timeout = 30", "connect(host, timeout)"],
+    why: "The code already says that. The comment should say why it&rsquo;s 30.",
+  },
+  {
+    name: "Repetition",
+    skill: "code-evolution",
+    code: ["cartTotal(cart)", "!  return cart.sum * 1.08", "", "invoiceTotal(invoice)", "!  return invoice.sum * 1.08"],
+    why: "The tax rate lives in two places. One day, someone will change one of them.",
+  },
+  {
+    name: "Overexposure",
+    skill: "general-vs-special",
+    code: ["db = connect(", "  host,", "!  5432, true, null, 30", ")"],
+    why: "You only wanted to connect. Now you have to learn four settings you&rsquo;ll never change.",
+  },
+  {
+    name: "Pass-Through Method",
+    skill: "deep-modules",
+    code: ["UserService", "  getUser(id)", "!    return store.getUser(id)"],
+    why: "All it does is hand the call along. Delete it and you lose nothing.",
+  },
+  {
+    name: "Vague Name",
+    skill: "naming-obviousness",
+    code: ["order = loadOrder(id)", "!processData(order)", "sendReceipt(order)"],
+    why: "Process it how? You have to open it to find out.",
+  },
+];
+
+/** Groups the lines so each run of problem lines gets one outline. */
+function runs(code: string[]) {
+  const out: { bad: boolean; lines: string[] }[] = [];
+  for (const raw of code) {
+    const bad = raw.startsWith("!");
+    const line = bad ? raw.slice(1) : raw;
+    const last = out.at(-1);
+    if (last && last.bad === bad) last.lines.push(line);
+    else out.push({ bad, lines: [line] });
+  }
+  return out;
+}
+
+/** Just enough of a lexer for the pseudocode above. */
+const TOKENS =
+  /(?<comment>\/\/.*)|(?<string>"[^"]*")|(?<number>\b\d[\d.]*)|(?<keyword>\b(?:if|return|true|null)\b)|(?<call>\w+(?=\())|[^\w"/]+|\w+|./g;
+function lex(code: string) {
+  return [...code.matchAll(TOKENS)].map((m) => ({
+    text: m[0],
+    kind: Object.entries(m.groups!).find(([, v]) => v !== undefined)?.[0],
+  }));
+}
+
+const hueOf = (skill: string) => PILLARS.find((p) => p.skills.includes(skill))!.hue;
+---
+
+<ul class="flags">
+  {
+    flags.map((f) => {
+      const groups = runs(f.code);
+      return (
+        <li style={`--pillar-hue:${hueOf(f.skill)}`}>
+          <h3>{f.name}</h3>
+          <div class="code">
+            {groups.map((g) => (
+              <pre class:list={{ bad: g.bad }}><code>{lex(g.lines.join("\n")).map((t) => (t.kind ? <span class={t.kind}>{t.text}</span> : t.text))}</code></pre>
+            ))}
+          </div>
+          <p set:html={f.why} />
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .flags {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+
+    @media (width <= 68rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (width <= 44rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  li {
+    --plain: light-dark(oklch(0.42 0.04 var(--pillar-hue)), oklch(0.8 0.035 var(--pillar-hue)));
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    background: var(--tint);
+    color: var(--on-tint);
+    border-radius: 12px;
+  }
+
+  h3 {
+    margin-bottom: 1.1rem;
+    font-size: 1.375rem;
+    color: var(--on-tint);
+  }
+
+  .code {
+    flex: 1;
+    margin-bottom: 1.25rem;
+  }
+
+  pre {
+    min-height: 1.65em;
+    padding-inline: 0.5rem;
+    font-size: clamp(0.8125rem, 1.02vw, 0.9375rem);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--plain);
+  }
+
+  .bad {
+    /* The bright fill is the same in both themes, so its text is always dark. */
+    color-scheme: light;
+    --plain: var(--on-fill);
+    background: var(--fill);
+    border-radius: 5px;
+  }
+
+  /* Names and literals sit on either side of the card's own hue. */
+  .flags pre {
+    --name: light-dark(oklch(0.43 0.13 calc(var(--pillar-hue) + 25)), oklch(0.85 0.1 calc(var(--pillar-hue) + 25)));
+    --literal: light-dark(oklch(0.43 0.13 calc(var(--pillar-hue) - 75)), oklch(0.85 0.09 calc(var(--pillar-hue) - 75)));
+  }
+
+  /* Darker on the bright fill, where the colors above wash out. */
+  .flags .bad {
+    --name: oklch(0.32 0.1 calc(var(--pillar-hue) + 25));
+    --literal: oklch(0.32 0.12 calc(var(--pillar-hue) - 75));
+  }
+
+  .keyword {
+    font-weight: 500;
+  }
+
+  .call {
+    color: var(--name);
+  }
+
+  .string,
+  .number {
+    color: var(--literal);
+  }
+
+  .comment {
+    font-style: italic;
+  }
+
+  p {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+</style>

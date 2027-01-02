@@ -1,0 +1,63 @@
+---
+import { AUTHOR, REPO_URL } from "../utils/site";
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="/about">About</a>
+      <a href="/aposd">APOSD: The Book</a>
+      <a href="/mcp">MCP</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <div class="fine-print">
+      <a href="/privacy">Privacy</a>
+      <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT License</a>
+      <p>© 2026 <a href={AUTHOR.url}>{AUTHOR.name}</a></p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: clamp(4rem, 9vw, 8rem);
+    background: light-dark(var(--wash), var(--paper));
+    border-top: 1px solid var(--rule);
+  }
+
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem 2.5rem;
+    font-size: 1rem;
+    color: var(--muted);
+  }
+
+  nav,
+  .fine-print {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
+  a,
+  p {
+    line-height: 2.5rem;
+  }
+
+  a {
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+  }
+
+  /* The pages stand out from the fine print. */
+  nav a {
+    color: var(--ink);
+  }
+</style>

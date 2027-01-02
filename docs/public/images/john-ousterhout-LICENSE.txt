@@ -1,0 +1,14 @@
+john-ousterhout.webp
+
+"John Ousterhout, Stanford, California, 2015."
+Faces of Open Source / Peter Adams
+https://www.facesofopensource.com/john-ousterhout/
+
+Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+https://www.facesofopensource.com/licensing/
+
+Changes: cropped, resized and converted to WebP. The site shows it over a
+background color. The changed version is under the same license.
+
+This photo is not covered by this project's MIT License.
