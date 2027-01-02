@@ -58,7 +58,7 @@ export const GET: APIRoute = () => {
     "",
     swap(
       asShellCommands(updating),
-      /npx skills update codybrom\/clairvoyance/g,
+      /npx skills update --source codybrom\/clairvoyance/g,
       "npx -y skills update --source codybrom/clairvoyance --yes --global",
     ),
     "",

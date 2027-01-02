@@ -196,7 +196,7 @@ To contribute:
 ## Updating
 
 - **Claude Code:** `/plugin update clairvoyance`
-- **skills.sh:** `npx skills update codybrom/clairvoyance`
+- **skills.sh:** `npx skills update --source codybrom/clairvoyance`
 - **Codex:** `codex plugin marketplace upgrade clairvoyance && codex plugin add clairvoyance@clairvoyance`
 - **Cursor:** `cd ~/.cursor/plugins/local/clairvoyance && git pull`, then restart
 - **OpenCode:** doesn't auto-refresh on restart unless you pinned a tag — see [.opencode/INSTALL.md](.opencode/INSTALL.md#updating)
