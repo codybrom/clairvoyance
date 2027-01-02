@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3.3 — 2027-01-01
+
+### Added
+
+- **clairvoyance.fyi is redesigned**: new pages around the five pillars, a
+  short quiz at `/skills` that picks a skill, a deck of cards to play with on
+  `/about`, and a page about *A Philosophy of Software Design* at `/aposd`.
+
+### Changed
+
+- The `red-flags` description, `design-review` and the docs no longer say how
+  many design smells or skills there are.
+
+### Fixed
+
+- The plugin loads in OpenCode 2. OpenCode 1 still works, and the install guide
+  covers both.
+- The skills.sh update command in the README. The old one found no skills, so
+  it never updated anything. If you used it, run
+  `npx skills update --source codybrom/clairvoyance`.
+- The MCP server sends a proper JSON-RPC error when the site behind it is
+  down, and accepts null params.
+- Requests for a page's Markdown get the real answer when the page is unchanged
+  or the site is down, instead of HTML.
+
 ## 1.3.2 — 2026-12-31
 
 ### Added
