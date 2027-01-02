@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/src/assets/crystal-ball.svg" width="80" alt="Clairvoyance">
+  <img src="docs/src/assets/logo.svg" width="80" alt="Clairvoyance">
 </p>
 
 <h1 align="center">Clairvoyance</h1>
