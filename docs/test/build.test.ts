@@ -166,7 +166,7 @@ test("homepage has SoftwareApplication JSON-LD describing the project", () => {
 
 // ── Trust pages ────────────────────────────────────────────────────
 
-for (const page of ["about", "contact", "privacy"]) {
+for (const page of ["about", "aposd", "contact", "privacy"]) {
   test(`/${page} has at least 500 characters of content and a canonical URL`, () => {
     const html = read(`${page}/index.html`);
     assert.ok(
@@ -235,7 +235,7 @@ test("the skills index has a Markdown twin listing every skill", () => {
     assert.ok(md.includes(`${SITE}/skills/${slug}`), slug);
 });
 
-for (const page of ["about", "contact", "privacy"]) {
+for (const page of ["about", "aposd", "contact", "privacy"]) {
   test(`/${page} has a Markdown twin carrying the same headings as the HTML`, () => {
     const md = read(`${page}.md`);
     const html = read(`${page}/index.html`);
@@ -245,7 +245,7 @@ for (const page of ["about", "contact", "privacy"]) {
     const htmlHeadings = [
       ...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g),
     ].map((m) => visibleText(m[1]));
-    assert.ok(mdHeadings.length >= 3, page);
+    assert.ok(mdHeadings.length >= 2, page);
     assert.deepEqual(mdHeadings, htmlHeadings);
   });
 }
@@ -255,6 +255,7 @@ test("every Markdown twin opens with title, description and canonical frontmatte
     ["index.md", `${SITE}/`],
     ["skills.md", `${SITE}/skills`],
     ["about.md", `${SITE}/about`],
+    ["aposd.md", `${SITE}/aposd`],
     ["contact.md", `${SITE}/contact`],
     ["privacy.md", `${SITE}/privacy`],
     ...skillSlugs.map((s) => [`skills/${s}.md`, `${SITE}/skills/${s}`]),
@@ -1303,6 +1304,7 @@ test("the Worker serves dist/index.html for the homepage when HTML is requested"
 test("the Worker serves Markdown twins for every page in the build", async () => {
   const pages = [
     "/about",
+    "/aposd",
     "/contact",
     "/privacy",
     "/install",

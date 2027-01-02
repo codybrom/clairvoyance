@@ -50,6 +50,7 @@ export const GET: APIRoute = () =>
       `- [All skills](${SITE_URL}/skills)`,
       `- [MCP server](${SITE_URL}/mcp)`,
       `- [About](${SITE_URL}/about)`,
+      `- [Read the book](${SITE_URL}/aposd)`,
       `- [Contact](${SITE_URL}/contact)`,
       `- [Privacy](${SITE_URL}/privacy)`,
       `- [llms.txt](${SITE_URL}/llms.txt)`,

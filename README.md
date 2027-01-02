@@ -4,7 +4,7 @@
 
 <h1 align="center">Clairvoyance</h1>
 
-AI agents can write working code, but they don't stop to consider effective design unless asked. Clairvoyance is a set of skills inspired by John Ousterhout's [*A Philosophy of Software Design*](https://web.stanford.edu/~ouster/cgi-bin/aposd.php). Each skill gives your agent **extrasensory perspective** around software design, with concrete tests to see ahead of obstacles during implementation and review.
+AI agents can write working code, but they don't stop to consider effective design unless asked. Clairvoyance is a set of skills inspired by John Ousterhout's [*A Philosophy of Software Design*](https://clairvoyance.fyi/aposd). Each skill gives your agent **extrasensory perspective** around software design, with concrete tests to see ahead of obstacles during implementation and review.
 
 ## How It Works
 
@@ -172,10 +172,10 @@ It's listed in the official MCP Registry as [`fyi.clairvoyance/mcp`](https://reg
 
 ## Attribution
 
-These skills are adapted in part from the teachings of
-[John Ousterhout](https://web.stanford.edu/~ouster/cgi-bin/home.php),
+These skills are inspired by the teachings of
+John Ousterhout,
 professor of computer science at Stanford University, and his book
-[*A Philosophy of Software Design*](https://web.stanford.edu/~ouster/cgi-bin/aposd.php). This project is not affiliated with, endorsed by, or sponsored by John Ousterhout, Stanford University, or the publishers of *A Philosophy of Software Design*.
+[*A Philosophy of Software Design*](https://clairvoyance.fyi/aposd). This project is not affiliated with, endorsed by, or sponsored by John Ousterhout, Stanford University, or Yaknyam Press.
 
 **If you find these skills useful, you should really buy and read the book.** The skills in this repo are by no means a substitute for reading it. It is the definitive treatment of these ideas and an enjoyable read for any dev.  Available from [Amazon](https://www.amazon.com/dp/173210221X) (no affiliate link). Also available in [German](https://www.oreilly.com/library/view/prinzipien-des-softwaredesigns/9781098130053/) (O'Reilly, 2021) and [Chinese](https://item.jd.com/14328323.html) (Posts and Telecommunications Press, 2024).
 
