@@ -1,0 +1,75 @@
+---
+// A grimoire for the page about the book behind Clairvoyance. It's deliberately
+// not the real cover, or the real figures. The pillars aren't from the book, so
+// they aren't in its pages: they're the magic that flies out when you touch it.
+// Until grimoire3d loads, or without WebGL, it's this drawing of the cover.
+import { BOARD, COVER } from "../utils/grimoireCover";
+import { PILLARS } from "../utils/skills";
+
+const pillars = PILLARS.map(({ name, icon, hue }) => ({ name, icon, hue }));
+---
+
+<div class="book" aria-hidden="true" data-pillars={JSON.stringify(pillars)}>
+  <svg viewBox={`0 0 ${BOARD.width} ${BOARD.height}`}>
+    <rect width={BOARD.width} height={BOARD.height} rx="0.8" />
+    <path d={COVER.fine} />
+    <path class="deep" d={COVER.deep} />
+  </svg>
+</div>
+
+<script>
+  import type { Pillar } from "../utils/deckArt";
+
+  const book = document.querySelector<HTMLElement>(".book");
+  if (book && document.createElement("canvas").getContext("webgl2")) {
+    const { openGrimoire } = await import("../utils/grimoire3d");
+    openGrimoire(book, JSON.parse(book.dataset.pillars!) as Pillar[]);
+  }
+</script>
+
+<style>
+  .book {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 100 / 88;
+    cursor: grab;
+    /* Sideways drags turn the book. Up and down still scrolls the page. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:global(.is-held) {
+      cursor: grabbing;
+    }
+
+    & :global(canvas) {
+      position: absolute;
+      pointer-events: none;
+    }
+  }
+
+  svg {
+    display: block;
+    height: 84%;
+    margin: 7% auto 0;
+    transform: perspective(60rem) rotateY(-24deg);
+
+    .book:global(.is-ready) & {
+      display: none;
+    }
+  }
+
+  rect {
+    fill: oklch(0.22 0.035 248);
+  }
+
+  path {
+    fill: none;
+    stroke: oklch(0.72 0.09 82);
+    stroke-width: 0.2;
+  }
+
+  .deep {
+    stroke-width: 0.42;
+  }
+</style>

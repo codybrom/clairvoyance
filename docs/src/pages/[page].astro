@@ -1,6 +1,7 @@
 ---
 import DeckBox from "../components/DeckBox.astro";
 import Layout from "../layouts/Layout.astro";
+import Grimoire from "../components/Grimoire.astro";
 import { getInfoPages, type InfoPage } from "../utils/info-pages";
 import { SITE_URL } from "../utils/site";
 
@@ -9,7 +10,7 @@ export function getStaticPaths() {
 }
 
 const { page } = Astro.props as { page: InfoPage };
-const Picture = { about: DeckBox }[page.slug];
+const Picture = { about: DeckBox, aposd: Grimoire }[page.slug];
 ---
 
 <Layout
@@ -56,6 +57,18 @@ const Picture = { about: DeckBox }[page.slug];
         --tall: 1.87;
       }
 
+      /* The open book is wide and short, so it sits halfway down. It floats by
+         itself, so its shadow can stay put. */
+      &:has(:global(.book)) {
+        --tall: 0.88;
+        /* Not 100%, which would mean the height when it's used in `top`. */
+        --free: calc(min(100vw, var(--page)) - 2 * var(--gutter) - 42rem);
+        --size: min(38rem, var(--free) - 3rem, (100dvh - var(--top) - 7.5rem) / var(--tall));
+        --drop: max(0rem, (100dvh - var(--top) - 7.5rem - var(--size) * var(--tall)) / 2);
+        top: calc(var(--top) + var(--drop));
+        margin-top: var(--drop);
+      }
+
       @media (width <= 64rem) {
         float: none;
         position: static;
@@ -64,6 +77,10 @@ const Picture = { about: DeckBox }[page.slug];
 
         &:has(:global(.deck-box)) {
           margin-bottom: 2.75rem;
+        }
+        &:has(:global(.book)) {
+          width: 15rem;
+          margin: 1rem 0 3rem;
         }
       }
     }
